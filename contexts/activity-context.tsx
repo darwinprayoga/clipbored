@@ -1,8 +1,9 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { createContext, useContext, useEffect, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react";
+import { useStorage } from "@/contexts/storage-context";
 
 // Define activity types
 export type ActivityType =
@@ -13,60 +14,76 @@ export type ActivityType =
   | "font_changed"
   | "font_size_changed"
   | "theme_changed"
-  | "language_changed"
+  | "share_access"
+  | "shared_users"
+  | "language_changed";
 
 // Activity record structure
 export interface ActivityRecord {
-  type: ActivityType
-  timestamp: number
+  type: ActivityType;
+  timestamp: number;
   details?: {
-    tabId?: string
-    searchQuery?: string
-    fontName?: string
-    fontSize?: number
-    themeName?: string
-    languageCode?: string
-    [key: string]: any
-  }
+    [key: string]: any;
+  };
 }
 
 // Context state
 interface ActivityContextState {
-  activities: ActivityRecord[]
-  recordActivity: (type: ActivityType, details?: ActivityRecord["details"]) => void
-  getLastActivity: (type: ActivityType) => ActivityRecord | undefined
-  clearActivities: () => void
+  activities: ActivityRecord[];
+  recordActivity: (
+    type: ActivityType,
+    details?: ActivityRecord["details"],
+  ) => void;
+  getLastActivity: (type: ActivityType) => ActivityRecord | undefined;
+  clearActivities: () => void;
 }
 
 // Create context
-const ActivityContext = createContext<ActivityContextState | undefined>(undefined)
+const ActivityContext = createContext<ActivityContextState | undefined>(
+  undefined,
+);
 
 export function ActivityProvider({ children }: { children: React.ReactNode }) {
-  const [activities, setActivities] = useState<ActivityRecord[]>([])
+  const [activities, setActivities] = useState<ActivityRecord[]>([]);
+  const { getItem, setItem, isStorageReady } = useStorage();
 
-  // Load activities from localStorage on mount
   useEffect(() => {
-    try {
-      const savedActivities = localStorage.getItem("userActivities")
-      if (savedActivities) {
-        setActivities(JSON.parse(savedActivities))
+    if (!isStorageReady) return;
+
+    const loadActivitiesFromStorage = async () => {
+      try {
+        const savedActivities = await getItem("userActivities");
+        if (savedActivities) {
+          try {
+            setActivities(savedActivities);
+          } catch (error) {
+            console.error("Failed to parse activities:", error);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load activities from storage:", error);
       }
-    } catch (error) {
-      console.error("Failed to load activities from localStorage:", error)
-    }
-  }, [])
+    };
 
-  // Save activities to localStorage when they change
+    loadActivitiesFromStorage();
+  }, [isStorageReady, getItem]);
+
+  // Save activities to storage when they change
   useEffect(() => {
+    if (!isStorageReady) return;
+
     try {
-      localStorage.setItem("userActivities", JSON.stringify(activities))
+      setItem("userActivities", activities);
     } catch (error) {
-      console.error("Failed to save activities to localStorage:", error)
+      console.error("Failed to save activities to storage:", error);
     }
-  }, [activities])
+  }, [activities, isStorageReady, setItem]);
 
   // Record a new activity
-  const recordActivity = (type: ActivityType, details?: ActivityRecord["details"]) => {
+  const recordActivity = (
+    type: ActivityType,
+    details?: ActivityRecord["details"],
+  ) => {
     // Only record specific activities as requested
     if (
       type === "clipboard_cleared" ||
@@ -76,47 +93,55 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
       type === "language_changed" ||
       type === "settings_opened" ||
       type === "tab_selected" ||
+      type === "share_access" ||
+      type === "shared_users" ||
       type === "search_performed"
     ) {
       // Check if this is a duplicate of the most recent activity
-      const mostRecent = activities[0]
-      if (mostRecent && mostRecent.type === type && JSON.stringify(mostRecent.details) === JSON.stringify(details)) {
+      const mostRecent = activities[0];
+      if (
+        mostRecent &&
+        mostRecent.type === type &&
+        mostRecent.details === details
+      ) {
         // Skip recording duplicate activities
-        return
+        return;
       }
 
       const newActivity: ActivityRecord = {
         type,
         timestamp: Date.now(),
         details,
-      }
+      };
 
-      setActivities((prev) => [newActivity, ...prev].slice(0, 100)) // Keep last 100 activities
+      setActivities((prev) => [newActivity, ...prev].slice(0, 100)); // Keep last 100 activities
     }
-  }
+  };
 
   // Get the most recent activity of a specific type
   const getLastActivity = (type: ActivityType): ActivityRecord | undefined => {
-    return activities.find((activity) => activity.type === type)
-  }
+    return activities.find((activity) => activity.type === type);
+  };
 
   // Clear all activities
   const clearActivities = () => {
-    setActivities([])
-  }
+    setActivities([]);
+  };
 
   return (
-    <ActivityContext.Provider value={{ activities, recordActivity, getLastActivity, clearActivities }}>
+    <ActivityContext.Provider
+      value={{ activities, recordActivity, getLastActivity, clearActivities }}
+    >
       {children}
     </ActivityContext.Provider>
-  )
+  );
 }
 
 // Hook to use the activity context
 export function useActivity() {
-  const context = useContext(ActivityContext)
+  const context = useContext(ActivityContext);
   if (context === undefined) {
-    throw new Error("useActivity must be used within an ActivityProvider")
+    throw new Error("useActivity must be used within an ActivityProvider");
   }
-  return context
+  return context;
 }

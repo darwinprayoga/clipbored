@@ -1,350 +1,229 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { createContext, useContext, useEffect, useState, useRef } from "react"
-import { useTheme } from "next-themes"
+import type React from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
+import { useTheme } from "next-themes";
+import { useStorage } from "@/contexts/storage-context";
+import { builtInThemes, ThemePreset } from "@/data/themes";
+import { useAuth } from "./auth-context";
+import { cloudUtils } from "@/utils/storage-utils";
 
-type ThemePreset = {
-  name: string
-  background: string
-  main: string
-  mainHover: string
-  text: string
-  subtext: string
-  border: string
-  card: string
-  accent: string
-  isCustom?: boolean
+// ---------- Helpers ----------
+const isColorDark = (hex: string): boolean => {
+  const [r, g, b] = [0, 2, 4].map(
+    (i) => parseInt(hex.slice(i + 1, i + 3), 16) || 0,
+  );
+  const brightness = Math.sqrt(
+    0.299 * r ** 2 + 0.587 * g ** 2 + 0.114 * b ** 2,
+  );
+  return brightness < 128;
+};
+
+const applyCssVars = (theme: ThemePreset) => {
+  const vars = {
+    "--main-color": theme.main,
+    "--main-color-hover": theme.mainHover,
+    "--app-background": theme.background,
+    "--app-text": theme.text,
+    "--app-subtext": theme.subtext,
+    "--app-border": theme.border,
+    "--app-card": theme.card,
+    "--app-accent": theme.accent,
+  };
+
+  Object.entries(vars).forEach(([key, val]) => {
+    document.documentElement.style.setProperty(key, val);
+  });
+};
+
+// ---------- Types ----------
+type LoadKey = "currentTheme" | "customTheme" | "favoriteTheme";
+type SourceType = "settings" | "customThemes" | "userFavorites";
+
+interface ThemeContextType {
+  currentTheme: ThemePreset;
+  setCurrentTheme: (theme: ThemePreset) => void;
+  themePresets: ThemePreset[];
+  favoriteTheme: (name: string) => void;
+  favorites: string[];
+  addCustomTheme: (theme: ThemePreset) => void;
+  updateCustomTheme: (theme: ThemePreset) => void;
+  deleteCustomTheme: (name: string) => void;
+  isCustomTheme: (name: string) => boolean;
 }
 
-// Monkeytype-inspired theme presets
-const themePresets: ThemePreset[] = [
-{
-    name: "prayoga.io",
-    background: "#181818",
-    main: "#6366f1",
-    mainHover: "#4f46e5",
-    text: "#ffffff",
-    subtext: "#999999",
-    border: "#333333",
-    card: "#1f1f1f",
-    accent: "#6366f1"
-}, 
-  {
-    name: "stealth",
-    background: "#232323",
-    main: "#3b82f6",
-    mainHover: "#2563eb",
-    text: "#eeeeee",
-    subtext: "#aaaaaa",
-    border: "#444444",
-    card: "#2a2a2a",
-    accent: "#3b82f6",
-  },
-  {
-    name: "dino",
-    background: "#ffffff",
-    main: "#4ade80",
-    mainHover: "#22c55e",
-    text: "#333333",
-    subtext: "#666666",
-    border: "#e5e5e5",
-    card: "#f5f5f5",
-    accent: "#4ade80",
-  },
-  {
-    name: "magic girl",
-    background: "#ffffff",
-    main: "#ec4899",
-    mainHover: "#db2777",
-    text: "#333333",
-    subtext: "#666666",
-    border: "#fce7f3",
-    card: "#fdf2f8",
-    accent: "#ec4899",
-  },
-  {
-    name: "milkshake",
-    background: "#ffffff",
-    main: "#8b5cf6",
-    mainHover: "#7c3aed",
-    text: "#333333",
-    subtext: "#666666",
-    border: "#f3f4f6",
-    card: "#f9fafb",
-    accent: "#8b5cf6",
-  },
-  {
-    name: "modern ink",
-    background: "#ffffff",
-    main: "#ef4444",
-    mainHover: "#dc2626",
-    text: "#111111",
-    subtext: "#666666",
-    border: "#e5e7eb",
-    card: "#f9fafb",
-    accent: "#ef4444",
-  },
-  {
-    name: "solarized light",
-    background: "#fdf6e3",
-    main: "#b58900",
-    mainHover: "#a77c00",
-    text: "#073642",
-    subtext: "#586e75",
-    border: "#eee8d5",
-    card: "#eee8d5",
-    accent: "#b58900",
-  },
-  {
-    name: "nord light",
-    background: "#eceff4",
-    main: "#5e81ac",
-    mainHover: "#4c6f94",
-    text: "#2e3440",
-    subtext: "#4c566a",
-    border: "#d8dee9",
-    card: "#e5e9f0",
-    accent: "#5e81ac",
-  },
-  {
-    name: "paper",
-    background: "#ffffff",
-    main: "#4b5563",
-    mainHover: "#374151",
-    text: "#111827",
-    subtext: "#6b7280",
-    border: "#e5e7eb",
-    card: "#f9fafb",
-    accent: "#4b5563",
-  },
-  {
-    name: "pastel",
-    background: "#fdf2f8",
-    main: "#ec4899",
-    mainHover: "#db2777",
-    text: "#831843",
-    subtext: "#9d174d",
-    border: "#fbcfe8",
-    card: "#fce7f3",
-    accent: "#ec4899",
-  },
-  {
-    name: "beach",
-    background: "#f0f9ff",
-    main: "#0ea5e9",
-    mainHover: "#0284c7",
-    text: "#0c4a6e",
-    subtext: "#0369a1",
-    border: "#e0f2fe",
-    card: "#e0f2fe",
-    accent: "#0ea5e9",
-  },
-  {
-    name: "strawberry",
-    background: "#fef2f2",
-    main: "#ef4444",
-    mainHover: "#dc2626",
-    text: "#7f1d1d",
-    subtext: "#b91c1c",
-    border: "#fee2e2",
-    card: "#fee2e2",
-    accent: "#ef4444",
-  },
-  {
-    name: "dark",
-    background: "#1e1e2e",
-    main: "#cba6f7",
-    mainHover: "#b48eff",
-    text: "#cdd6f4",
-    subtext: "#a6adc8",
-    border: "#313244",
-    card: "#181825",
-    accent: "#cba6f7",
-  },
-]
+const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-type ThemeContextType = {
-  currentTheme: ThemePreset
-  setCurrentTheme: (theme: ThemePreset) => void
-  themePresets: ThemePreset[]
-  favoriteTheme: (name: string) => void
-  favorites: string[]
-  addCustomTheme: (theme: ThemePreset) => void
-  updateCustomTheme: (theme: ThemePreset) => void
-  deleteCustomTheme: (name: string) => void
-  isCustomTheme: (name: string) => boolean
-}
+const keySourceMap: Record<
+  LoadKey,
+  { source: SourceType; isSetting: boolean }
+> = {
+  currentTheme: { source: "settings", isSetting: true },
+  customTheme: { source: "customThemes", isSetting: false },
+  favoriteTheme: { source: "userFavorites", isSetting: false },
+};
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
-
+// ---------- Provider ----------
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { setTheme } = useTheme()
-  const [currentTheme, setCurrentThemeState] = useState<ThemePreset>(themePresets[0])
-  const [favorites, setFavorites] = useState<string[]>([])
-  const [customThemes, setCustomThemes] = useState<ThemePreset[]>([])
-  const previousThemeRef = useRef<string | null>(null)
+  const { setTheme } = useTheme();
+  const { getItem, setItem, isStorageReady } = useStorage();
+  const { thisUser, isCloud } = useAuth();
 
-  // Load saved theme preferences from localStorage on component mount
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("currentTheme")
-    const savedFavorites = localStorage.getItem("favoriteThemes")
-    const savedCustomThemes = localStorage.getItem("customThemes")
+  const [currentTheme, setCurrentThemeState] = useState<ThemePreset>(
+    builtInThemes[0],
+  );
+  const [customThemes, setCustomThemes] = useState<ThemePreset[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const previousThemeRef = useRef<string | null>(null);
 
-    if (savedTheme) {
-      const parsedTheme = JSON.parse(savedTheme)
-      setCurrentThemeState(parsedTheme)
+  const allThemes = useMemo(
+    () => [...builtInThemes, ...customThemes],
+    [customThemes],
+  );
 
-      // Set system theme based on background brightness
-      const isDark = isColorDark(parsedTheme.background)
-      setTheme(isDark ? "dark" : "light")
-    }
-
-    if (savedFavorites) {
-      setFavorites(JSON.parse(savedFavorites))
-    }
-
-    if (savedCustomThemes) {
-      setCustomThemes(JSON.parse(savedCustomThemes))
-    }
-  }, [setTheme])
-
-  // Apply theme colors to CSS variables
-  useEffect(() => {
-    if (currentTheme) {
-      document.documentElement.style.setProperty("--main-color", currentTheme.main)
-      document.documentElement.style.setProperty("--main-color-hover", currentTheme.mainHover)
-      document.documentElement.style.setProperty("--app-background", currentTheme.background)
-      document.documentElement.style.setProperty("--app-text", currentTheme.text)
-      document.documentElement.style.setProperty("--app-subtext", currentTheme.subtext)
-      document.documentElement.style.setProperty("--app-border", currentTheme.border)
-      document.documentElement.style.setProperty("--app-card", currentTheme.card)
-      document.documentElement.style.setProperty("--app-accent", currentTheme.accent)
-
-      localStorage.setItem("currentTheme", JSON.stringify(currentTheme))
-
-      // Set system theme based on background brightness, but only if it's different
-      const isDark = isColorDark(currentTheme.background)
-      const newTheme = isDark ? "dark" : "light"
-
-      // Only update the theme if it's different from the previous one
-      if (typeof window !== "undefined" && previousThemeRef.current !== newTheme) {
-        previousThemeRef.current = newTheme
-        localStorage.setItem("themeMode", newTheme)
-        // Use setTimeout to break the render cycle
-        setTimeout(() => {
-          setTheme(newTheme)
-        }, 0)
+  const loadFromStorage = async (key: LoadKey, setter: (val: any) => void) => {
+    const { source } = keySourceMap[key];
+    try {
+      if (thisUser && isCloud) {
+        const [data] = await cloudUtils.get(source, thisUser.id);
+        const value =
+          source === "customThemes" ? data?.contents ?? [] : data?.[key];
+        setter(value ?? (key !== "currentTheme" ? [] : undefined));
+      } else if (isStorageReady) {
+        const value = await getItem(key);
+        setter(value ?? (key !== "currentTheme" ? [] : undefined));
       }
+    } catch (error) {
+      console.error(`Failed to load ${key}:`, error);
     }
-  }, [currentTheme, setTheme])
+  };
 
-  // Save favorites to localStorage
+  const updateStorage = async (
+    key: LoadKey,
+    value: any,
+    setter: (val: any) => void,
+  ) => {
+    const { source } = keySourceMap[key];
+    try {
+      if (thisUser && isCloud) {
+        const payload =
+          source === "customThemes"
+            ? {
+                uid: thisUser.id,
+                timestamp: Date.now(),
+                contents: value,
+              }
+            : { uid: thisUser.id, [key]: value };
+        await cloudUtils.set(source, payload, thisUser.id);
+      } else if (isStorageReady) {
+        await setItem(key, value);
+      }
+      setter(value);
+    } catch (error) {
+      console.error(`Failed to update ${key}:`, error);
+    }
+  };
+
   useEffect(() => {
-    localStorage.setItem("favoriteThemes", JSON.stringify(favorites))
-  }, [favorites])
+    Object.entries({
+      currentTheme: (v: any) => setCurrentThemeState(v ?? builtInThemes[0]),
+      customTheme: (v: any) => setCustomThemes(v ?? []),
+      favoriteTheme: (v: any) => setFavorites(v ?? []),
+    }).forEach(([key, setter]) => loadFromStorage(key as LoadKey, setter));
+  }, [isStorageReady, getItem, thisUser, isCloud]);
 
-  // Save custom themes to localStorage
   useEffect(() => {
-    localStorage.setItem("customThemes", JSON.stringify(customThemes))
-  }, [customThemes])
+    if (!isStorageReady) return;
 
-  const setCurrentTheme = (theme: ThemePreset) => {
-    setCurrentThemeState(theme)
-  }
+    applyCssVars(currentTheme);
+    setItem("currentTheme", currentTheme);
 
-  const favoriteTheme = (name: string) => {
-    if (favorites.includes(name)) {
-      setFavorites(favorites.filter((f) => f !== name))
-    } else {
-      setFavorites([...favorites, name])
+    const newMode = isColorDark(currentTheme.background) ? "dark" : "light";
+    if (previousThemeRef.current !== newMode) {
+      previousThemeRef.current = newMode;
+      setItem("themeMode", newMode);
+      setTimeout(() => setTheme(newMode), 0);
     }
-  }
+  }, [currentTheme, isStorageReady, setItem, setTheme]);
 
-  // Add a custom theme
-  const addCustomTheme = (theme: ThemePreset) => {
-    // Mark the theme as custom
-    const customTheme = { ...theme, isCustom: true }
+  useEffect(() => {
+    if (isStorageReady) setItem("customThemes", customThemes);
+  }, [customThemes, isStorageReady, setItem]);
 
-    // Check if a theme with this name already exists
-    const existingThemeIndex = customThemes.findIndex((t) => t.name === theme.name)
+  const setCurrentTheme = useCallback(
+    (theme: ThemePreset) =>
+      updateStorage("currentTheme", theme, setCurrentThemeState),
+    [thisUser, isCloud, isStorageReady],
+  );
 
-    if (existingThemeIndex >= 0) {
-      // Update existing theme
-      const updatedThemes = [...customThemes]
-      updatedThemes[existingThemeIndex] = customTheme
-      setCustomThemes(updatedThemes)
-    } else {
-      // Add new theme
-      setCustomThemes([...customThemes, customTheme])
-    }
+  const favoriteTheme = useCallback(
+    (name: string) => {
+      const updated = favorites.includes(name)
+        ? favorites.filter((n) => n !== name)
+        : [...favorites, name];
+      updateStorage("favoriteTheme", updated, setFavorites);
+    },
+    [favorites],
+  );
 
-    // Apply the new theme
-    setCurrentThemeState(customTheme)
-  }
+  const isCustomTheme = useCallback(
+    (name: string) => customThemes.some((t) => t.name === name),
+    [customThemes],
+  );
 
-  // Update an existing custom theme
-  const updateCustomTheme = (theme: ThemePreset) => {
-    // Ensure the theme is marked as custom
-    const updatedTheme = { ...theme, isCustom: true }
+  const addCustomTheme = useCallback(
+    (theme: ThemePreset) => {
+      setCustomThemes((prev) => {
+        const exists = prev.find((t) => t.name === theme.name);
+        if (exists) return prev; // Skip if name already exists
+        const updated = [...prev, theme];
+        updateStorage("customTheme", updated, setCustomThemes);
+        setCurrentTheme(theme); // Auto set theme
+        return updated;
+      });
+    },
+    [updateStorage, setCurrentTheme],
+  );
 
-    // Find and update the theme
-    const updatedThemes = customThemes.map((t) => (t.name === theme.name ? updatedTheme : t))
+  const updateCustomTheme = useCallback(
+    (theme: ThemePreset) => {
+      setCustomThemes((prev) => {
+        const updated = prev.map((t) =>
+          t.name === theme.name ? { ...t, ...theme } : t,
+        );
+        updateStorage("customTheme", updated, setCustomThemes);
+        setCurrentTheme(theme); // Auto set theme
+        return updated;
+      });
+    },
+    [updateStorage, setCurrentTheme],
+  );
 
-    setCustomThemes(updatedThemes)
-
-    // If this is the current theme, update it
-    if (currentTheme.name === theme.name) {
-      setCurrentThemeState(updatedTheme)
-    }
-  }
-
-  // Delete a custom theme
-  const deleteCustomTheme = (name: string) => {
-    // Remove the theme from custom themes
-    const updatedThemes = customThemes.filter((t) => t.name !== name)
-    setCustomThemes(updatedThemes)
-
-    // If this was the current theme, switch to the first available theme
-    if (currentTheme.name === name) {
-      const firstTheme = themePresets[0]
-      setCurrentThemeState(firstTheme)
-    }
-
-    // Also remove from favorites if it was favorited
-    if (favorites.includes(name)) {
-      setFavorites(favorites.filter((f) => f !== name))
-    }
-  }
-
-  // Check if a theme is custom
-  const isCustomTheme = (name: string) => {
-    return customThemes.some((t) => t.name === name)
-  }
-
-  // Helper function to determine if a color is dark
-  function isColorDark(color: string): boolean {
-    // Convert hex to RGB
-    const hex = color.replace("#", "")
-    const r = Number.parseInt(hex.substring(0, 2), 16) || 0
-    const g = Number.parseInt(hex.substring(2, 4), 16) || 0
-    const b = Number.parseInt(hex.substring(4, 6), 16) || 0
-
-    // Calculate brightness (HSP formula)
-    const brightness = Math.sqrt(0.299 * (r * r) + 0.587 * (g * g) + 0.114 * (b * b))
-
-    return brightness < 128
-  }
-
-  // Combine built-in themes with custom themes
-  const allThemePresets = [...themePresets, ...customThemes]
+  const deleteCustomTheme = useCallback(
+    (name: string) => {
+      setCustomThemes((prev) => {
+        const updated = prev.filter((t) => t.name !== name);
+        updateStorage("customTheme", updated, setCustomThemes);
+        return updated;
+      });
+    },
+    [updateStorage],
+  );
 
   return (
     <ThemeContext.Provider
       value={{
         currentTheme,
         setCurrentTheme,
-        themePresets: allThemePresets,
+        themePresets: allThemes,
         favoriteTheme,
         favorites,
         addCustomTheme,
@@ -355,13 +234,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
     </ThemeContext.Provider>
-  )
+  );
 }
 
-export function useAppTheme() {
-  const context = useContext(ThemeContext)
-  if (context === undefined) {
-    throw new Error("useAppTheme must be used within a ThemeProvider")
-  }
-  return context
+export function useAppTheme(): ThemeContextType {
+  const context = useContext(ThemeContext);
+  if (!context)
+    throw new Error("useAppTheme must be used within a ThemeProvider");
+  return context;
 }

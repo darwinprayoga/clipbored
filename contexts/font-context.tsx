@@ -1,186 +1,242 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { createContext, useContext, useEffect, useState, useRef } from "react"
-import { useActivity } from "./activity-context"
-
-type FontFamily = {
-  name: string
-  value: string
-}
-
-type FontSize = {
-  name: string
-  value: string
-  size: number
-}
+import type React from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+} from "react";
+import { useActivity } from "./activity-context";
+import { useStorage } from "@/contexts/storage-context";
+import { useAuth } from "./auth-context";
+import { cloudUtils } from "@/utils/storage-utils";
+import {
+  availableFonts,
+  availableSizes,
+  FontFamily,
+  FontSize,
+} from "@/data/fonts";
 
 type FontContextType = {
-  currentFont: FontFamily
-  setFont: (font: FontFamily) => void
-  availableFonts: FontFamily[]
-  favorites: string[]
-  toggleFavorite: (name: string) => void
-  fontSize: FontSize
-  setFontSize: (size: FontSize) => void
-  availableSizes: FontSize[]
+  currentFont: FontFamily;
+  setFont: (font: FontFamily) => void;
+  availableFonts: FontFamily[];
+  favorites: string[];
+  toggleFavorite: (name: string) => void;
+  fontSize: FontSize;
+  setFontSize: (size: FontSize) => void;
+  availableSizes: FontSize[];
+};
+
+type SettingKey = "appFont";
+type FavoriteKey = "favoriteFont";
+
+type LoadKey = SettingKey | FavoriteKey;
+type SourceType = "settings" | "userFavorites";
+
+interface LoadConfig {
+  source: SourceType;
+  isSetting: boolean;
 }
 
-const availableFonts: FontFamily[] = [
-  { name: "Poppins", value: "'Poppins', sans-serif" },
-  { name: "Montserrat", value: "'Montserrat', sans-serif" },
-  { name: "Inter", value: "'Inter', sans-serif" },
-  { name: "Roboto", value: "'Roboto', sans-serif" },
-  { name: "Open Sans", value: "'Open Sans', sans-serif" },
-  { name: "Lato", value: "'Lato', sans-serif" },
-  { name: "Raleway", value: "'Raleway', sans-serif" },
-  { name: "Source Sans Pro", value: "'Source Sans Pro', sans-serif" },
-  { name: "Ubuntu", value: "'Ubuntu', sans-serif" },
-  { name: "Playfair Display", value: "'Playfair Display', serif" },
-  { name: "Merriweather", value: "'Merriweather', serif" },
-  { name: "Nunito", value: "'Nunito', sans-serif" },
-]
-
-const availableSizes: FontSize[] = [
-  { name: "Extra Small", value: "xs", size: 12 },
-  { name: "Small", value: "sm", size: 14 },
-  { name: "Medium", value: "md", size: 16 },
-  { name: "Large", value: "lg", size: 18 },
-  { name: "Extra Large", value: "xl", size: 20 },
-  { name: "2XL", value: "2xl", size: 24 },
-]
-
-const FontContext = createContext<FontContextType | undefined>(undefined)
+const FontContext = createContext<FontContextType | undefined>(undefined);
 
 export function FontProvider({ children }: { children: React.ReactNode }) {
-  const [currentFont, setCurrentFont] = useState<FontFamily>(availableFonts[0])
-  const [favorites, setFavorites] = useState<string[]>([])
-  const [fontSize, setCurrentFontSize] = useState<FontSize>(availableSizes[2]) // Default to Medium
-  const { recordActivity } = useActivity()
+  const [currentFont, setCurrentFont] = useState<FontFamily>(availableFonts[0]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [fontSize, setCurrentFontSize] = useState<FontSize>(availableSizes[2]);
+  const { recordActivity } = useActivity();
+  const { getItem, setItem, isStorageReady } = useStorage();
+  const { thisUser, isCloud } = useAuth();
+  const fontSizeRef = useRef<number | null>(null);
 
-  // Add a ref to track font size changes
-  const fontSizeRef = useRef<number | null>(null)
+  const keySourceMap: Record<LoadKey, LoadConfig> = {
+    appFont: { source: "settings", isSetting: true },
+    favoriteFont: { source: "userFavorites", isSetting: false },
+  };
 
-  // Load saved font preferences from localStorage on component mount
-  useEffect(() => {
+  const genericLoad = async (key: LoadKey, setter: (val: any) => void) => {
+    const { source } = keySourceMap[key];
+
     try {
-      const savedFont = localStorage.getItem("appFont")
-      if (savedFont) {
-        const parsedFont = JSON.parse(savedFont)
-        setCurrentFont(parsedFont)
-      }
-
-      const savedFavorites = localStorage.getItem("favoriteFonts")
-      if (savedFavorites) {
-        setFavorites(JSON.parse(savedFavorites))
-      }
-
-      const savedFontSize = localStorage.getItem("appFontSize")
-      if (savedFontSize) {
-        setCurrentFontSize(JSON.parse(savedFontSize))
+      if (thisUser && isCloud) {
+        const [data] = await Promise.all([cloudUtils.get(source, thisUser.id)]);
+        const value = data?.[0]?.[key];
+        if (value !== undefined) setter(value);
+      } else {
+        if (!isStorageReady) return;
+        const value = await getItem(key);
+        if (value !== undefined) setter(value);
       }
     } catch (error) {
-      console.error("Error loading font preferences:", error)
+      console.error(`Failed to load ${source} key "${key}":`, error);
     }
-  }, [])
+  };
 
-  // Apply font to document and save to localStorage when it changes
-  useEffect(() => {
+  const genericUpdate = async (
+    key: LoadKey,
+    value: any,
+    setter: (val: any) => void,
+  ) => {
+    const { source } = keySourceMap[key];
+
     try {
-      // Apply font family to the root element
-      document.documentElement.style.setProperty("--font-family", currentFont.value)
+      if (thisUser && isCloud) {
+        await cloudUtils.set(
+          source,
+          { uid: thisUser.id, [key]: value },
+          thisUser.id,
+        );
+      }
+      setter(value);
+    } catch (error) {
+      console.error(`Failed to update ${source} key "${key}":`, error);
+    }
+  };
 
-      // Force font application by adding a style element
-      const styleId = "dynamic-font-style"
-      let styleEl = document.getElementById(styleId) as HTMLStyleElement
+  const initialLoaders: Record<LoadKey, (val: any) => void> = {
+    appFont: (val) => setCurrentFont(val ?? availableFonts[0]),
+    favoriteFont: (val) => setFavorites(val ?? []),
+  };
+
+  useEffect(() => {
+    Object.entries(initialLoaders).forEach(([key, setter]) => {
+      genericLoad(key as LoadKey, setter);
+    });
+  }, [isStorageReady, getItem, thisUser, isCloud]);
+
+  useEffect(() => {
+    const loadPreferencesFromStorage = async () => {
+      if (!isStorageReady) return;
+
+      try {
+        const [savedFavorites, savedFontSize] = await Promise.all([
+          getItem("favoriteFonts"),
+          getItem("appFontSize"),
+        ]);
+
+        if (Array.isArray(savedFavorites)) {
+          setFavorites(savedFavorites);
+        }
+
+        if (
+          savedFontSize &&
+          typeof savedFontSize.name === "string" &&
+          typeof savedFontSize.value === "string" &&
+          typeof savedFontSize.size === "number"
+        ) {
+          setCurrentFontSize(savedFontSize);
+        }
+      } catch (error) {
+        console.error("⚠️ Error loading font preferences:", error);
+      }
+    };
+
+    loadPreferencesFromStorage();
+  }, [isStorageReady, getItem]);
+
+  useEffect(() => {
+    if (!isStorageReady) return;
+
+    try {
+      document.documentElement.style.setProperty(
+        "--font-family",
+        currentFont.value,
+      );
+
+      const styleId = "dynamic-font-style";
+      let styleEl = document.getElementById(styleId) as HTMLStyleElement;
 
       if (!styleEl) {
-        styleEl = document.createElement("style")
-        styleEl.id = styleId
-        document.head.appendChild(styleEl)
+        styleEl = document.createElement("style");
+        styleEl.id = styleId;
+        document.head.appendChild(styleEl);
       }
 
       styleEl.textContent = `
         * {
           font-family: ${currentFont.value} !important;
         }
-      `
+      `;
 
-      localStorage.setItem("appFont", JSON.stringify(currentFont))
+      setItem("appFont", currentFont);
     } catch (error) {
-      console.error("Error saving font preference:", error)
+      console.error("⚠️ Error saving font preference:", error);
     }
-  }, [currentFont])
+  }, [currentFont, isStorageReady, setItem]);
 
-  // Apply font size to document and save to localStorage when it changes
   useEffect(() => {
+    if (!isStorageReady || fontSizeRef.current === fontSize.size) return;
+
     try {
-      // Only update if the font size has actually changed
-      if (fontSizeRef.current !== fontSize.size) {
-        fontSizeRef.current = fontSize.size
-
-        // Set the base font size on the root element
-        document.documentElement.style.setProperty("--font-size-base", `${fontSize.size}px`)
-
-        localStorage.setItem("appFontSize", JSON.stringify(fontSize))
-      }
+      fontSizeRef.current = fontSize.size;
+      document.documentElement.style.setProperty(
+        "--font-size-base",
+        `${fontSize.size}px`,
+      );
+      setItem("appFontSize", fontSize);
     } catch (error) {
-      console.error("Error saving font size preference:", error)
+      console.error("⚠️ Error saving font size preference:", error);
     }
-  }, [fontSize])
+  }, [fontSize, isStorageReady, setItem]);
 
-  // Save favorites to localStorage
   useEffect(() => {
+    if (!isStorageReady) return;
+
     try {
-      localStorage.setItem("favoriteFonts", JSON.stringify(favorites))
+      setItem("favoriteFonts", favorites);
     } catch (error) {
-      console.error("Error saving font favorites:", error)
+      console.error("⚠️ Error saving font favorites:", error);
     }
-  }, [favorites])
+  }, [favorites, isStorageReady, setItem]);
 
   const setFont = (font: FontFamily) => {
-    setCurrentFont(font)
-    recordActivity("font_changed", { fontName: font.name })
-  }
+    setCurrentFont(font);
+    genericUpdate("appFont", font, setCurrentFont);
+    recordActivity("font_changed", { fontName: font.name });
+  };
 
   const setFontSize = (size: FontSize) => {
-    // Only update if the size is different
     if (size.size !== fontSize.size) {
-      setCurrentFontSize(size)
-      recordActivity("font_size_changed", { fontSize: size.size })
+      setCurrentFontSize(size);
+      recordActivity("font_size_changed", { fontSize: size.size });
     }
-  }
+  };
 
   const toggleFavorite = (name: string) => {
-    if (favorites.includes(name)) {
-      setFavorites(favorites.filter((f) => f !== name))
-    } else {
-      setFavorites([...favorites, name])
-    }
-  }
+    const updatedFavorites = favorites.includes(name)
+      ? favorites.filter((item) => item !== name)
+      : [...favorites, name];
+    // Persist to storage
+    genericUpdate("favoriteFont", updatedFavorites, setFavorites);
+  };
+
+  const contextValue = useMemo(
+    () => ({
+      currentFont,
+      setFont,
+      availableFonts,
+      favorites,
+      toggleFavorite,
+      fontSize,
+      setFontSize,
+      availableSizes,
+    }),
+    [currentFont, favorites, fontSize],
+  );
 
   return (
-    <FontContext.Provider
-      value={{
-        currentFont,
-        setFont,
-        availableFonts,
-        favorites,
-        toggleFavorite,
-        fontSize,
-        setFontSize,
-        availableSizes,
-      }}
-    >
-      {children}
-    </FontContext.Provider>
-  )
+    <FontContext.Provider value={contextValue}>{children}</FontContext.Provider>
+  );
 }
 
 export function useFont() {
-  const context = useContext(FontContext)
+  const context = useContext(FontContext);
   if (context === undefined) {
-    throw new Error("useFont must be used within a FontProvider")
+    throw new Error("useFont must be used within a FontProvider");
   }
-  return context
+  return context;
 }
