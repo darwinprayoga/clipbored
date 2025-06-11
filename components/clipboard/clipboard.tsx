@@ -372,13 +372,20 @@ export default function Clipboard({ isMobile = false }: ClipboardProps) {
     });
   }, []);
 
+  // Auto resize the textarea
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = "auto";
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    }
+  }, [currentText]);
+
   return (
     <>
       <div
         ref={containerRef}
-        className={`flex flex-col border rounded-lg overflow-hidden ${
-          isMobile ? "h-[300px]" : "h-[400px]"
-        }`}
+        className={`flex flex-col border rounded-lg overflow-hidden min-h-[400px]`}
         tabIndex={0}
         onClick={() => {
           if (!currentText && !currentImage) {

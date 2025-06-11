@@ -28,16 +28,20 @@ export function ClipboardContent({
   const { t } = useLanguage();
 
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const newText = e.target.value;
+    const textarea = e.target;
 
-    // If this is a paste operation (text length increased significantly)
+    // Reset height to auto to shrink if needed
+    textarea.style.height = "auto";
+    // Set new height based on scrollHeight
+    textarea.style.height = `${textarea.scrollHeight}px`;
+
+    const newText = textarea.value;
+
     if (newText.length > currentText.length + 3) {
-      // Add to history only if content is different from current
       if (newText !== currentText) {
         onTextChange(newText);
       }
     } else {
-      // Regular typing
       onTextChange(newText);
     }
 
@@ -53,7 +57,7 @@ export function ClipboardContent({
   };
 
   return (
-    <div className="flex-1 p-4 relative">
+    <div className="flex-1 p-4 relative h-full">
       {currentImage ? (
         <div className="h-full flex items-center justify-center overflow-auto">
           <img
@@ -69,7 +73,7 @@ export function ClipboardContent({
           onChange={handleTextareaChange}
           onKeyDown={handleKeyboardPaste}
           placeholder={t("noContentPlaceholder")}
-          className={`h-full resize-none border-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent ${
+          className={`resize-none border-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent overflow-hidden ${
             !isEditMode ? "cursor-not-allowed" : ""
           }`}
           readOnly={!isEditMode}
