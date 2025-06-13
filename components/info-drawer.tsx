@@ -54,21 +54,25 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent>
         <div className="mx-auto w-full max-w-md">
-          <DrawerHeader>
-            <DrawerTitle className="flex items-center gap-2">
-              <Image
-                src="/logo.svg"
-                alt="Clipbored Logo"
-                width={120}
-                height={20}
-                className="logo-image"
-              />
-              <div className="flex items-center justify-center px-2 py-0.5 rounded-full border border-primary bg-primary/10">
-                <span className="text-xs font-semibold text-primary">BETA</span>
-              </div>
-            </DrawerTitle>
-            <DrawerDescription>{t("appInfoDescription")}</DrawerDescription>
-          </DrawerHeader>
+          <Link href="https://www.clipbo.red">
+            <DrawerHeader>
+              <DrawerTitle className="flex items-center gap-2">
+                <Image
+                  src="/logo.svg"
+                  alt="Clipbored Logo"
+                  width={120}
+                  height={20}
+                  className="logo-image"
+                />
+                <div className="flex items-center justify-center px-2 py-0.5 rounded-full border border-primary bg-primary/10">
+                  <span className="text-xs font-semibold text-primary">
+                    BETA
+                  </span>
+                </div>
+              </DrawerTitle>
+              <DrawerDescription>{t("appInfoDescription")}</DrawerDescription>
+            </DrawerHeader>
+          </Link>
 
           <div className="p-4 pb-0">
             <div className="space-y-6">

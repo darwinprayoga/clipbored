@@ -53,7 +53,10 @@ export function DataStorageTab({
             >
               <Cookie className="h-4 w-4" />
               {t("cookiesStorage")}
-              <Badge variant="secondary" className="ml-2">
+              <Badge
+                variant={storageType !== "cookies" ? "outline" : "secondary"}
+                className="ml-2"
+              >
                 {t("default")}
               </Badge>
             </Label>
@@ -78,7 +81,12 @@ export function DataStorageTab({
             >
               <HardDrive className="h-4 w-4" />
               {t("localStorage")}
-              <Badge variant="outline" className="ml-2">
+              <Badge
+                variant={
+                  storageType !== "localStorage" ? "outline" : "secondary"
+                }
+                className="ml-2"
+              >
                 {t("loginRequired")}
               </Badge>
             </Label>
@@ -103,7 +111,10 @@ export function DataStorageTab({
             >
               <Cloud className="h-4 w-4" />
               {t("cloudStorage")}
-              <Badge variant="outline" className="ml-2">
+              <Badge
+                variant={storageType !== "cloud" ? "outline" : "secondary"}
+                className="ml-2"
+              >
                 {t("premium")}
               </Badge>
             </Label>
