@@ -53,6 +53,7 @@ create table todos (
   archived boolean,
   priority text,
   created_at bigint
+  deadline bigint
 );
 
 /* ---------- 6. User favorites ---------- */

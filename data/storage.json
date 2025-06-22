@@ -206,7 +206,8 @@
       "completed": true,
       "archived": true,
       "priority": "4",
-      "createdAt": 1747059993224
+      "createdAt": 1747059993224,
+      "deadline": 0
     },
     {
       "id": "2",
@@ -215,7 +216,8 @@
       "completed": true,
       "archived": true,
       "priority": "1",
-      "createdAt": 1747103193224
+      "createdAt": 1747103193224,
+      "deadline": 0
     },
     {
       "id": "3",
@@ -224,7 +226,8 @@
       "completed": false,
       "archived": true,
       "priority": "2",
-      "createdAt": 1747117593224
+      "createdAt": 1747117593224,
+      "deadline": 0
     },
     {
       "id": "4",
@@ -233,7 +236,8 @@
       "completed": false,
       "archived": true,
       "priority": "3",
-      "createdAt": 1747124793224
+      "createdAt": 1747124793224,
+      "deadline": 0
     },
     {
       "id": "5",
@@ -242,7 +246,8 @@
       "completed": false,
       "archived": false,
       "priority": "-",
-      "createdAt": null
+      "createdAt": null,
+      "deadline": 0
     }
   ]
 }

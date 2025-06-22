@@ -136,7 +136,7 @@ export function TodoItemComponent({
     }
   };
 
-  const eta = formatEta(todo.createdAt, t);
+  const eta = formatEta(todo.deadline, t);
 
   return (
     <tr className={`border-b border-muted ${isSelected ? "bg-muted/50" : ""}`}>

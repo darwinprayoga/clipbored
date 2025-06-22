@@ -30,10 +30,27 @@ export default function Todo() {
 
   const sortTodos = (todos: any[]) =>
     [...todos].sort((a, b) => {
+      // 1. Sort by priority (lower number = higher priority)
       if (a.priority !== b.priority) {
         return a.priority - b.priority;
       }
-      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+
+      // 2. Sort by deadline (newer first, so descending)
+      const aDeadline = a.deadline ? new Date(a.deadline).getTime() : 0;
+      const bDeadline = b.deadline ? new Date(b.deadline).getTime() : 0;
+      if (aDeadline !== bDeadline) {
+        return bDeadline - aDeadline; // newer deadlines first
+      }
+
+      // 3. Sort by createdAt (older first)
+      const aCreated = new Date(a.createdAt).getTime();
+      const bCreated = new Date(b.createdAt).getTime();
+      if (aCreated !== bCreated) {
+        return aCreated - bCreated;
+      }
+
+      // 4. Sort alphabetically by `.text`
+      return a.text.localeCompare(b.text);
     });
 
   const initDatas = async (uid: string) => {
@@ -131,6 +148,7 @@ export default function Todo() {
         archived: index === 3,
         priority: joke.priority || (index + 1).toString(),
         createdAt: Date.now() - 86400000 / (index + 1),
+        deadline: 0,
       }));
 
       setTodos(dummyTodos);
@@ -186,7 +204,8 @@ export default function Todo() {
       completed: false,
       archived: false,
       priority: "-",
-      createdAt: 0,
+      createdAt: Date.now(),
+      deadline: 0,
     };
 
     data = [...todos, newTodo];
@@ -336,7 +355,7 @@ export default function Todo() {
     const todo = todos.find((t) => t.id === id);
     if (todo) {
       setSelectedTodoId(id);
-      setSelectedEtaDate(new Date(todo.createdAt));
+      setSelectedEtaDate(new Date(todo.deadline));
       setEtaDialogOpen(true);
     }
   };
@@ -347,7 +366,7 @@ export default function Todo() {
     const targetTodo = todos.find((todo) => todo.id === selectedTodoId);
     if (!targetTodo) return;
 
-    const updatedTodo = { ...targetTodo, createdAt: date.getTime() };
+    const updatedTodo = { ...targetTodo, deadline: date.getTime() };
 
     // Sync change with storage
     if (thisUser && isCloud) {
