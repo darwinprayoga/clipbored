@@ -156,7 +156,7 @@ export default function Home() {
             src="/logo.svg"
             alt="Clipbored Logo"
             width={180}
-            height={28}
+            height={43.92}
             className="logo-image"
           />
           <div className="flex items-center justify-center px-2 py-0.5 rounded-full border border-primary bg-primary/10">

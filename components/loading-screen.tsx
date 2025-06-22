@@ -40,8 +40,7 @@ export function LoadingScreen({ onLoadingComplete }: LoadingScreenProps) {
             src="/logo.svg"
             alt="Clipbored Logo"
             width={200}
-            height={40}
-            className="logo-image"
+            height={48.8}
           />
           <div className="absolute -top-1 -right-12 flex items-center justify-center px-2 py-0.5 rounded-full border border-primary bg-primary/10">
             <span className="text-xs font-semibold text-primary">BETA</span>
