@@ -77,7 +77,9 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                   WWW
                 </Button>
               </DrawerTitle>
-              <DrawerDescription>{t("appInfoDescription")}</DrawerDescription>
+              <DrawerDescription className="w-max">
+                {t("appInfoDescription")}
+              </DrawerDescription>
             </DrawerHeader>
           </Link>
 
