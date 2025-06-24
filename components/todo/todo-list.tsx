@@ -35,14 +35,32 @@ export function TodoList({
 }: TodoListProps) {
   const { t } = useLanguage();
 
-  // Sort todos by priority (ascending)
   const sortedTodos = [...todos]
-    .filter((todo) => (activeTab == "active" ? !todo.archived : todo.archived))
+    .filter((todo) => (activeTab === "active" ? !todo.archived : todo.archived))
     .sort((a, b) => {
-      // "-" priority should be at the bottom
-      if (a.priority === "-") return 1;
-      if (b.priority === "-") return -1;
-      return Number(a.priority) - Number(b.priority);
+      // 1. Sort by priority (dash "-" should be last)
+      if (a.priority === "-" && b.priority !== "-") return 1;
+      if (b.priority === "-" && a.priority !== "-") return -1;
+      if (a.priority !== b.priority) {
+        return Number(a.priority) - Number(b.priority);
+      }
+
+      // 2. Sort by deadline (descending = newer first)
+      const aDeadline = a.deadline ? new Date(a.deadline).getTime() : 0;
+      const bDeadline = b.deadline ? new Date(b.deadline).getTime() : 0;
+      if (aDeadline !== bDeadline) {
+        return bDeadline - aDeadline;
+      }
+
+      // 3. Sort by createdAt (ascending = older first)
+      const aCreated = new Date(a.createdAt).getTime();
+      const bCreated = new Date(b.createdAt).getTime();
+      if (aCreated !== bCreated) {
+        return aCreated - bCreated;
+      }
+
+      // 4. Alphabetical by text
+      return a.text.localeCompare(b.text);
     });
 
   const showSelection = activeTab === "archived";

@@ -9,7 +9,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Info } from "lucide-react";
+import { ExternalLink, Globe, Rocket } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/language-context";
@@ -56,19 +56,26 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
         <div className="mx-auto w-full max-w-md">
           <Link href="https://www.clipbo.red">
             <DrawerHeader>
-              <DrawerTitle className="flex items-center gap-2">
-                <Image
-                  src="/logo.svg"
-                  alt="Clipbored Logo"
-                  width={120}
-                  height={20}
-                  className="logo-image"
-                />
-                <div className="flex items-center justify-center px-2 py-0.5 rounded-full border border-primary bg-primary/10">
-                  <span className="text-xs font-semibold text-primary">
-                    BETA
-                  </span>
+              <DrawerTitle className="flex justify-between items-center">
+                <div className="flex gap-2 items-center">
+                  <Image
+                    src="/logo.svg"
+                    alt="Clipbored Logo"
+                    width={120}
+                    height={20}
+                    className="logo-image"
+                  />
+                  <div className="flex items-center justify-center px-2 py-0.5 rounded-full border border-primary bg-primary/10">
+                    <span className="text-xs font-semibold text-primary">
+                      BETA
+                    </span>
+                  </div>
                 </div>
+
+                <Button variant="outline" className="w-max">
+                  <Globe className="h-4 w-4 mr-1" />
+                  WWW
+                </Button>
               </DrawerTitle>
               <DrawerDescription>{t("appInfoDescription")}</DrawerDescription>
             </DrawerHeader>
@@ -172,7 +179,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                   rel="noopener noreferrer"
                 >
                   <Button variant="outline" className="w-full">
-                    <Info className="h-4 w-4 mr-2" />
+                    <Rocket className="h-4 w-4 mr-2" />
                     {t("getToKnowUs")}
                   </Button>
                 </Link>

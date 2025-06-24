@@ -302,12 +302,12 @@ export function TodoItemComponent({
 
           {/* ETA display */}
           <div
-            className={`text-xs cursor-pointer ${
+            className={`text-xs ${activeTab === "active" && "cursor-pointer"} ${
               eta.isUrgent
                 ? "text-red-500 font-medium"
                 : "text-muted-foreground"
             } whitespace-normal break-words`}
-            onClick={() => onOpenEtaDialog(todo.id)}
+            onClick={() => activeTab === "active" && onOpenEtaDialog(todo.id)}
           >
             {eta.text}
           </div>
