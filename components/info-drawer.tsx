@@ -56,7 +56,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
         <div className="mx-auto w-full max-w-md">
           <Link href="https://www.clipbo.red">
             <DrawerHeader>
-              <DrawerTitle className="flex justify-between items-center">
+              <DrawerTitle className="flex justify-between items-start">
                 <div className="flex gap-2 items-center">
                   <Image
                     src="/logo.svg"
