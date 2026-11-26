@@ -5,7 +5,29 @@ import {
   isTomorrow,
   format,
 } from "date-fns";
-import type { EtaFormat } from "@/types/todo";
+import type { EtaFormat, TodoItem } from "@/types/todo";
+
+/**
+ * Display order: open before completed, then priority (1 first, "-" last),
+ * then nearest deadline first (no deadline last), then oldest first.
+ */
+export const compareTodos = (a: TodoItem, b: TodoItem): number => {
+  if (a.completed !== b.completed) return a.completed ? 1 : -1;
+
+  const aHas = a.priority !== "-" && a.priority !== "";
+  const bHas = b.priority !== "-" && b.priority !== "";
+  if (aHas !== bHas) return aHas ? -1 : 1;
+  if (aHas && bHas && Number(a.priority) !== Number(b.priority)) {
+    return Number(a.priority) - Number(b.priority);
+  }
+
+  const aDeadline = a.deadline || Infinity;
+  const bDeadline = b.deadline || Infinity;
+  if (aDeadline !== bDeadline) return aDeadline < bDeadline ? -1 : 1;
+
+  if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+  return a.text.localeCompare(b.text);
+};
 
 /**
  * Format the ETA display
@@ -21,7 +43,7 @@ export const formatEta = (
   const date = new Date(timestamp);
   const now = new Date();
 
-  if (isPast(date) && !isToday(date)) {
+  if (isPast(date)) {
     const timeAgo = formatDistanceToNow(date, { addSuffix: true });
     return { text: `${t("overdue")} ${timeAgo}`, isUrgent: true };
   }
@@ -34,7 +56,7 @@ export const formatEta = (
 
   if (isToday(date)) {
     if (minutesRemaining <= 0) {
-      etaText = `${t("etaToday")} (now)`;
+      etaText = `${t("etaToday")} (${t("now")})`;
     } else if (minutesRemaining < 60) {
       etaText =
         minutesRemaining === 1
@@ -61,7 +83,7 @@ export const formatEta = (
   } else if (isTomorrow(date)) {
     etaText = `${t("etaTomorrow")}, ${format(date, "h:mm a")}`;
   } else {
-    etaText = `ETA: ${format(date, "MMM d, h:mm a")}`;
+    etaText = `${t("due")}: ${format(date, "MMM d, h:mm a")}`;
   }
 
   return { text: etaText, isUrgent };

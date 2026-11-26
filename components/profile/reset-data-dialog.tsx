@@ -28,6 +28,7 @@ export function ResetDataDialog({ open, onOpenChange, onReset }: ResetDataDialog
           <AlertTriangle className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" />
           <div className="text-sm text-red-800 dark:text-red-300">{t("resetWarning")}</div>
         </div>
+        <p className="text-xs text-muted-foreground">{t("resetBackupNote")}</p>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction onClick={onReset} className="bg-red-500 hover:bg-red-600">

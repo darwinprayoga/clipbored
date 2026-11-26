@@ -2,197 +2,296 @@
 
 import { useState, useEffect, useRef, useCallback, RefObject } from "react";
 import { useLanguage } from "@/contexts/language-context";
-import { useStorage } from "@/contexts/storage-context";
 import { getRandomJokes } from "@/data/jokes";
-import { useDebouncedCallback } from "use-debounce";
 import type { ClipboardItem, ClipboardProps } from "@/types/clipboard";
 import { ClipboardContent } from "./clipboard-content";
 import { ClipboardControls } from "./clipboard-controls";
 import { ClipboardHistory } from "./clipboard-history";
 import { ClipboardDialog } from "./clipboard-dialog";
 import { useTypingStatus } from "@/hooks/use-typing-status";
-import { cloudUtils } from "@/utils/storage-utils";
+import {
+  cloudUtils,
+  convertKeysToCamelCase,
+  localUtils,
+} from "@/utils/storage-utils";
+import {
+  addSyncedId,
+  ensureUuids,
+  getSyncedIds,
+  isSeeded,
+  markSeeded,
+  reconcile,
+  removeSyncedId,
+  setSyncedIds,
+} from "@/utils/sync-utils";
+import { compressImage, MAX_IMAGE_CHARS } from "@/utils/image-utils";
 import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/components/ui/use-toast";
+import { ToastAction } from "@/components/ui/toast";
+import { useStorageEvent } from "@/hooks/use-storage-event";
 import { v4 as uuidv4 } from "uuid";
 
-const loadDummyData = async (
-  lang: string,
-  setHistory: React.Dispatch<React.SetStateAction<ClipboardItem[]>>,
-  persist: (key: string, value: any) => void,
-) => {
-  const jokeItems = getRandomJokes(lang, "clipboard", 4);
-  const dummyHistory = jokeItems.map((joke, idx) => ({
-    id: (idx + 1).toString(),
+// Keep history bounded so storage and sync stay fast and under quota
+const MAX_HISTORY = 50;
+const MAX_IMAGE_ITEMS = 8;
+
+const isRecord = (x: unknown): x is Record<string, any> =>
+  !!x && typeof x === "object";
+
+const normalizeItem = (raw: any): ClipboardItem => ({
+  id: String(raw.id),
+  content: raw.content ?? "",
+  timestamp: Number(raw.timestamp ?? Date.now()),
+  type: raw.type === "image" ? "image" : "text",
+  ...(raw.pinned ? { pinned: true } : {}),
+});
+
+/** What the cloud table stores: the pin flag is a per-device preference. */
+const cloudRow = ({ id, content, timestamp, type }: ClipboardItem) => ({
+  id,
+  content,
+  timestamp,
+  type,
+});
+
+/**
+ * Pinned items first (never trimmed), then newest first. The rest is capped,
+ * with image entries limited more tightly.
+ */
+const trimHistory = (items: ClipboardItem[]): ClipboardItem[] => {
+  const sorted = [...items].sort((a, b) => b.timestamp - a.timestamp);
+  const pinned = sorted.filter((i) => i.pinned);
+  let images = 0;
+  const rest = sorted
+    .filter((i) => !i.pinned)
+    .filter((i) => i.type !== "image" || ++images <= MAX_IMAGE_ITEMS)
+    .slice(0, MAX_HISTORY);
+  return [...pinned, ...rest];
+};
+
+const seedHistory = (lang: string): ClipboardItem[] =>
+  getRandomJokes(lang, "clipboard", 4).map((joke, idx) => ({
+    id: uuidv4(),
     content: joke.clipboardContent ?? "Example clipboard text",
     timestamp: Date.now() - (idx + 1) * 3600000,
     type: "text" as const,
   }));
-  setHistory(dummyHistory);
-  persist("clipboardHistory", dummyHistory);
-};
 
-export default function Clipboard({ isMobile = false }: ClipboardProps) {
-  const [currentText, setCurrentText] = useState("");
-  const [currentImage, setCurrentImage] = useState<string | null>(null);
-  const [history, setHistory] = useState<ClipboardItem[]>([]);
-  const [showHistory, setShowHistory] = useState(false);
+export default function Clipboard(_props: ClipboardProps) {
+  const { currentLanguage, t } = useLanguage();
+  const { thisUser, isCloud } = useAuth();
+  const { toast } = useToast();
+
+  // Local storage is the source of truth, read synchronously on mount.
+  const [currentText, setCurrentText] = useState<string>(() => {
+    const v = localUtils.get("clipboardText");
+    return typeof v === "string" ? v : "";
+  });
+  const [currentImage, setCurrentImage] = useState<string | null>(() => {
+    const v = localUtils.get("clipboardImage");
+    return typeof v === "string" ? v : null;
+  });
+  const [history, setHistory] = useState<ClipboardItem[]>(() => {
+    const saved = localUtils.get("clipboardHistory");
+    if (Array.isArray(saved)) return saved.filter(isRecord).map(normalizeItem);
+    return isSeeded("clipboard") ? [] : seedHistory(currentLanguage);
+  });
+  const [showHistory, setShowHistory] = useState<boolean>(
+    () => localUtils.get("clipboardShowHistory") === true,
+  );
+  const [isEditMode, setIsEditMode] = useState<boolean>(
+    () => localUtils.get("clipboardEditMode") === true,
+  );
   const [showPasteDialog, setShowPasteDialog] = useState(false);
   const [manualPasteText, setManualPasteText] = useState("");
-  const [isEditMode, setIsEditMode] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const initializedRef = useRef(false);
+  const { handleTyping } = useTypingStatus();
 
-  const { currentLanguage } = useLanguage();
-  const { getItem, setItem, isStorageReady } = useStorage();
-  const { isTyping, handleTyping } = useTypingStatus();
-  const { thisUser, isCloud } = useAuth();
+  const uid = thisUser?.id;
+  const cloudOn = !!(uid && isCloud);
 
-  // Fetch data from cloud storage
-  const fetchAndSetData = useCallback(async (uid: string) => {
-    const [clipboardHistory, settings] = await Promise.all([
-      cloudUtils.get("clipboardHistory", uid),
-      cloudUtils.get("settings", uid),
-    ]);
+  // Latest values for async handlers
+  const textRef = useRef(currentText);
+  const imageRef = useRef(currentImage);
+  const historyRef = useRef(history);
+  textRef.current = currentText;
+  imageRef.current = currentImage;
+  historyRef.current = history;
 
-    if (clipboardHistory) {
-      const sortedHistory = clipboardHistory.sort(
-        (a, b) =>
-          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-      );
-      setHistory(sortedHistory);
-    }
+  // --- persistence (synchronous, one effect per key) -------------------------
+  useEffect(() => markSeeded("clipboard"), []);
+  useEffect(() => void localUtils.set("clipboardText", currentText), [currentText]);
+  useEffect(() => void localUtils.set("clipboardImage", currentImage), [currentImage]);
+  useEffect(() => void localUtils.set("clipboardHistory", history), [history]);
+  useEffect(() => void localUtils.set("clipboardShowHistory", showHistory), [showHistory]);
+  useEffect(() => void localUtils.set("clipboardEditMode", isEditMode), [isEditMode]);
 
-    const setting = settings?.[0];
-    if (setting?.clipboardText) setCurrentText(setting.clipboardText);
-  }, []);
+  // Another tab / installed PWA changed something
+  useStorageEvent("clipboardText", (v) => typeof v === "string" && setCurrentText(v));
+  useStorageEvent("clipboardImage", (v) => setCurrentImage(typeof v === "string" ? v : null));
+  useStorageEvent("clipboardHistory", (v) => Array.isArray(v) && setHistory(v.filter(isRecord).map(normalizeItem)));
 
-  // Initialize data and subscribe to cloud changes
-  const initDatas = useCallback(
-    async (uid: string) => {
-      await fetchAndSetData(uid);
+  // --- cloud mirror ------------------------------------------------------------
+  useEffect(() => {
+    if (!cloudOn || !uid) return;
+    let cancelled = false;
 
-      // Still using the localStorage
-      const [savedImage, savedShowHistory, savedEditMode] = await Promise.all([
-        getItem("clipboardImage"),
-        getItem("clipboardShowHistory"),
-        getItem("clipboardEditMode"),
+    const sync = async () => {
+      await cloudUtils.flush();
+      const [hist, sets] = await Promise.all([
+        cloudUtils.tryGet("clipboardHistory", uid),
+        cloudUtils.tryGet("settings", uid),
       ]);
-      if (typeof savedImage === "string") setCurrentImage(savedImage);
-      if (typeof savedShowHistory === "boolean")
-        setShowHistory(savedShowHistory);
-      if (typeof savedEditMode === "boolean") setIsEditMode(savedEditMode);
-    },
-    [fetchAndSetData],
-  );
+      if (cancelled) return;
 
-  // Update cloud settings with local setter sync
-  const updateSetting = useCallback(
-    async (key: string, value: any, localSetter: (val: any) => void) => {
-      if (thisUser && isCloud) {
-        await cloudUtils.set(
-          "settings",
-          { uid: thisUser.id, [key]: value },
-          thisUser.id,
+      if (hist.data && !hist.error) {
+        const local = ensureUuids(historyRef.current);
+        const { merged, toUpload } = reconcile(
+          local,
+          hist.data.map(normalizeItem),
+          getSyncedIds("clipboardHistory", uid),
         );
+        const pins = new Set(local.filter((l) => l.pinned).map((l) => l.id));
+        const finalList = trimHistory(
+          merged.map((item) => {
+            const next = cloudUtils.hasPending("clipboardHistory", uid, item.id)
+              ? (local.find((l) => l.id === item.id) ?? item)
+              : item;
+            return pins.has(item.id) ? { ...next, pinned: true } : next;
+          }),
+        );
+        toUpload.forEach((i) => void cloudUtils.set("clipboardHistory", cloudRow(i), uid));
+        setSyncedIds("clipboardHistory", uid, finalList.map((i) => i.id));
+        historyRef.current = finalList;
+        setHistory(finalList);
       }
-      localSetter(value);
+
+      const remoteText = sets.data?.[0]?.clipboardText;
+      if (
+        !sets.error &&
+        typeof remoteText === "string" &&
+        !cloudUtils.hasPending("settings", uid)
+      ) {
+        setCurrentText(remoteText);
+      }
+    };
+    void sync();
+
+    const histSub = cloudUtils.subscribe("clipboardHistory", uid, (p: any) => {
+      if (p.eventType === "DELETE") {
+        const id = p.old?.id;
+        if (!id || cloudUtils.hasPending("clipboardHistory", uid, id)) return;
+        removeSyncedId("clipboardHistory", uid, id);
+        setHistory((prev) => prev.filter((i) => i.id !== id));
+        return;
+      }
+      if (!p.new) return;
+      const row = normalizeItem(convertKeysToCamelCase(p.new));
+      addSyncedId("clipboardHistory", uid, row.id);
+      if (cloudUtils.hasPending("clipboardHistory", uid, row.id)) return;
+      setHistory((prev) =>
+        trimHistory(
+          prev.some((i) => i.id === row.id)
+            ? prev.map((i) => (i.id === row.id ? { ...row, ...(i.pinned ? { pinned: true } : {}) } : i))
+            : [row, ...prev],
+        ),
+      );
+    });
+
+    // Live text sync between devices
+    const settingsSub = cloudUtils.subscribe("settings", uid, (p: any) => {
+      const text = p.new?.clipboard_text;
+      if (typeof text !== "string" || cloudUtils.hasPending("settings", uid)) return;
+      if (text !== textRef.current) setCurrentText(text);
+    });
+
+    return () => {
+      cancelled = true;
+      cloudUtils.removeChannel(histSub);
+      cloudUtils.removeChannel(settingsSub);
+    };
+  }, [cloudOn, uid]);
+
+  // --- history helpers -----------------------------------------------------------
+  const addToHistory = useCallback(
+    (item: ClipboardItem) => {
+      const next = trimHistory([item, ...historyRef.current]);
+      historyRef.current = next;
+      setHistory(next);
+      if (cloudOn && uid) {
+        void cloudUtils.set("clipboardHistory", cloudRow(item), uid);
+        // Rows dropped by the cap leave the cloud as well
+        const kept = new Set(next.map((i) => i.id));
+        getSyncedIds("clipboardHistory", uid).forEach((id) => {
+          if (!kept.has(id)) void cloudUtils.remove("clipboardHistory", uid, id);
+        });
+      }
     },
-    [thisUser, isCloud],
+    [cloudOn, uid],
   );
 
-  // Handle text changes with cloud or local update
+  /** Save whatever is on the clipboard now into history (unless identical to the newest). */
+  const commitCurrentToHistory = useCallback((): ClipboardItem | null => {
+    const text = textRef.current.trim();
+    const image = imageRef.current;
+    const content = image ?? text;
+    if (!content) return null;
+    if (historyRef.current[0]?.content === content) return null;
+    const item: ClipboardItem = {
+      id: uuidv4(),
+      content,
+      timestamp: Date.now(),
+      type: image ? "image" : "text",
+    };
+    addToHistory(item);
+    return item;
+  }, [addToHistory]);
+
+  // --- text / image setters ----------------------------------------------------
   const handleChange = useCallback(
     (value: string) => {
-      setCurrentText(value); // immediate UI update
-      if (thisUser && isCloud) {
-        updateSetting("clipboardText", value, setCurrentText);
+      setCurrentText(value);
+      textRef.current = value;
+      if (cloudOn && uid) {
+        void cloudUtils.set("settings", { clipboardText: value }, uid);
       }
     },
-    [thisUser, isCloud, setCurrentText],
+    [cloudOn, uid],
   );
 
-  // Persist state to local storage (debounced)
-  const persist = useDebouncedCallback((key: string, value: any) => {
-    if (isStorageReady) setItem(key, value);
-  }, 300);
-
-  // Load initial data on mount or language/storage ready change
-  const loadClipboardFromStorage = async () => {
-    try {
-      const [
-        savedText,
-        savedImage,
-        savedHistory,
-        savedShowHistory,
-        savedEditMode,
-      ] = await Promise.all([
-        getItem("clipboardText"),
-        getItem("clipboardImage"),
-        getItem("clipboardHistory"),
-        getItem("clipboardShowHistory"),
-        getItem("clipboardEditMode"),
-      ]);
-
-      if (typeof savedText === "string") setCurrentText(savedText);
-      if (typeof savedImage === "string") setCurrentImage(savedImage);
-      if (Array.isArray(savedHistory)) {
-        setHistory(savedHistory);
-      } else if (!savedText && !savedImage) {
-        await loadDummyData(currentLanguage, setHistory, persist);
+  const storeImage = useCallback(
+    async (dataUrl: string) => {
+      const compact = await compressImage(dataUrl);
+      if (compact.length > MAX_IMAGE_CHARS) {
+        toast({ title: t("imageTooLarge"), variant: "destructive" });
+        return;
       }
-      if (typeof savedShowHistory === "boolean")
-        setShowHistory(savedShowHistory);
-      if (typeof savedEditMode === "boolean") setIsEditMode(savedEditMode);
-    } catch (error) {
-      console.error("Storage clipboard error:", error);
-    }
-  };
+      commitCurrentToHistory();
+      setCurrentImage(compact);
+      imageRef.current = compact;
+      handleChange("");
+    },
+    [commitCurrentToHistory, handleChange, toast, t],
+  );
 
-  // Load important datas
-  useEffect(() => {
-    if (thisUser && isCloud) {
-      initDatas(thisUser.id);
+  /** Replace the clipboard with new text, keeping the old content in history. */
+  const replaceWithText = useCallback(
+    (text: string) => {
+      commitCurrentToHistory();
+      handleChange(text);
+      setCurrentImage(null);
+      imageRef.current = null;
+    },
+    [commitCurrentToHistory, handleChange],
+  );
 
-      const subscription = cloudUtils.subscribe(
-        "clipboardHistory",
-        thisUser.id,
-        async () => {
-          await fetchAndSetData(thisUser.id);
-        },
-      );
-
-      return () => {
-        cloudUtils.removeChannel(subscription);
-      };
-    } else {
-      if (!isStorageReady || initializedRef.current) return;
-      initializedRef.current = true;
-      loadClipboardFromStorage();
-    }
-  }, [isStorageReady, initDatas, thisUser, isCloud]);
-
-  // Enable edit mode if no content or history
-  useEffect(() => {
-    if (!currentText && !currentImage && history.length === 0) {
-      setIsEditMode(true);
-    }
-  }, [currentText, currentImage, history]);
-
-  // Disable edit mode on click outside component or textarea
+  // --- UI behaviour ----------------------------------------------------------------
+  // Leave edit mode when clicking outside the clipboard box
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setIsEditMode(false);
-      } else if (
-        textareaRef.current &&
-        !textareaRef.current.contains(e.target as Node)
-      ) {
-        textareaRef.current.blur();
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsEditMode(false);
       }
     };
@@ -200,175 +299,181 @@ export default function Clipboard({ isMobile = false }: ClipboardProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Sync state to local storage when relevant changes happen
+  // Empty clipboard: start in edit mode
   useEffect(() => {
-    if (isStorageReady) persist("clipboardText", currentText);
-  }, [currentText, isStorageReady, persist]);
+    if (!currentText && !currentImage && history.length === 0) setIsEditMode(true);
+  }, [currentText, currentImage, history.length]);
 
-  useEffect(() => {
-    if (isStorageReady) persist("clipboardImage", currentImage);
-  }, [currentImage, isStorageReady, persist]);
-
-  useEffect(() => {
-    if (isStorageReady) persist("clipboardHistory", history);
-  }, [history, isStorageReady, persist]);
-
-  useEffect(() => {
-    if (isStorageReady) persist("clipboardShowHistory", showHistory);
-  }, [showHistory, isStorageReady, persist]);
-
-  useEffect(() => {
-    if (isStorageReady) persist("clipboardEditMode", isEditMode);
-  }, [isEditMode, isStorageReady, persist]);
-
-  // Auto-focus textarea when entering edit mode
   useEffect(() => {
     if (isEditMode) {
-      const timer = setTimeout(() => {
-        textareaRef.current?.focus();
-      }, 100);
+      const timer = setTimeout(() => textareaRef.current?.focus(), 100);
       return () => clearTimeout(timer);
     }
   }, [isEditMode]);
 
-  // Hide history panel when typing
-  useEffect(() => {
-    if (isTyping) setShowHistory(false);
-  }, [isTyping]);
-
-  // Handle pasting images
+  // Paste images (also while the textarea is focused)
   useEffect(() => {
     const handlePasteEvent = (e: ClipboardEvent) => {
-      if (!isEditMode) return;
-
       const items = e.clipboardData?.items;
       if (!items) return;
-
       for (const item of items) {
         if (item.type.includes("image")) {
           e.preventDefault();
           const blob = item.getAsFile();
           if (!blob) return;
-
           const reader = new FileReader();
-          reader.onload = (event) => {
-            setCurrentImage(event.target?.result as string);
-            handleChange("");
-          };
+          reader.onload = (event) => void storeImage(event.target?.result as string);
           reader.readAsDataURL(blob);
           break;
         }
       }
     };
-
     const el = containerRef.current;
     el?.addEventListener("paste", handlePasteEvent);
     return () => el?.removeEventListener("paste", handlePasteEvent);
-  }, [isEditMode, handleChange]);
+  }, [storeImage]);
 
-  // Add new text to clipboard
-  const addToClipboard = useCallback(
-    (text: string) => {
-      handleChange(text);
-      setCurrentImage(null);
-    },
-    [handleChange],
-  );
-
-  // Handle paste button to read from clipboard or open manual paste dialog
+  // Paste button: read the system clipboard (text or image), else ask manually
   const handlePaste = useCallback(async () => {
     try {
-      const text = await navigator.clipboard.readText();
+      if (navigator.clipboard?.read) {
+        const entries = await navigator.clipboard.read();
+        for (const entry of entries) {
+          const imageType = entry.types.find((x) => x.startsWith("image/"));
+          if (imageType) {
+            const blob = await entry.getType(imageType);
+            const reader = new FileReader();
+            reader.onload = () => void storeImage(reader.result as string);
+            reader.readAsDataURL(blob);
+            return;
+          }
+        }
+      }
+      const text = await navigator.clipboard?.readText?.();
       if (text) {
-        addToClipboard(text);
-        setCurrentImage(null);
+        replaceWithText(text);
         return;
       }
     } catch (error) {
       console.warn("Clipboard access failed:", error);
     }
     setShowPasteDialog(true);
-  }, [addToClipboard]);
+  }, [replaceWithText, storeImage]);
 
-  // Handle manual paste confirm
   const handleManualPaste = useCallback(() => {
     if (manualPasteText.trim()) {
-      addToClipboard(manualPasteText.trim());
+      replaceWithText(manualPasteText.trim());
       setManualPasteText("");
       setShowPasteDialog(false);
     }
-  }, [manualPasteText, addToClipboard]);
-  // Toggle history panel
-  const toggleHistory = useCallback(() => {
-    setShowHistory((prev) => {
-      const next = !prev;
-      persist("clipboardShowHistory", next);
-      return next;
-    });
-  }, [persist]);
+  }, [manualPasteText, replaceWithText]);
 
-  // Select an item from history to populate clipboard
+  const toggleHistory = useCallback(() => setShowHistory((prev) => !prev), []);
+
   const selectHistoryItem = useCallback(
     (item: ClipboardItem) => {
+      commitCurrentToHistory();
       if (item.type === "text") {
         handleChange(item.content);
         setCurrentImage(null);
+        imageRef.current = null;
       } else {
         setCurrentImage(item.content);
+        imageRef.current = item.content;
         handleChange("");
       }
       setShowHistory(false);
     },
-    [handleChange],
+    [commitCurrentToHistory, handleChange],
   );
 
-  // Clear current clipboard content and add to history if changed
-  const handleClearText = useCallback(async () => {
-    const latest = history[0];
+  // Clear, with undo
+  const handleClearText = useCallback(() => {
+    const prevText = textRef.current;
+    const prevImage = imageRef.current;
+    if (!prevText && !prevImage) return;
 
-    if (
-      (currentText.trim() && latest?.content !== currentText.trim()) ||
-      (currentImage && latest?.content !== currentImage)
-    ) {
-      const newItem: ClipboardItem = {
-        id: uuidv4(),
-        content: currentImage ?? currentText,
-        timestamp: Date.now(),
-        type: currentImage ? "image" : "text",
-      };
-      const updatedHistory = [newItem, ...history];
-      setHistory(updatedHistory);
-
-      if (thisUser && isCloud) {
-        await cloudUtils.set("clipboardHistory", newItem, thisUser.id);
-      }
-    }
-
+    const added = commitCurrentToHistory();
     handleChange("");
     setCurrentImage(null);
-    setTimeout(() => textareaRef.current?.focus(), 100);
-  }, [currentImage, currentText, history, handleChange, thisUser, isCloud]);
-
-  // Delete a history item by id
-  const deleteHistoryItem = useCallback(
-    async (id: string) => {
-      const updated = history.filter((item) => item.id !== id);
-      setHistory(updated);
-      if (thisUser && isCloud) {
-        await cloudUtils.remove("clipboardHistory", thisUser.id, id);
+    imageRef.current = null;
+    // Refocus the box for the next note, unless the user already moved on to
+    // another field (e.g. the history search) in the meantime.
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || active.tagName === "BUTTON") {
+        textareaRef.current?.focus();
       }
+    }, 100);
+
+    toast({
+      title: t("clipboardCleared"),
+      duration: 6000,
+      action: (
+        <ToastAction
+          altText={t("undo")}
+          onClick={() => {
+            if (added) {
+              historyRef.current = historyRef.current.filter((i) => i.id !== added.id);
+              setHistory(historyRef.current);
+              if (cloudOn && uid) void cloudUtils.remove("clipboardHistory", uid, added.id);
+            }
+            handleChange(prevText);
+            setCurrentImage(prevImage);
+            imageRef.current = prevImage;
+          }}
+        >
+          {t("undo")}
+        </ToastAction>
+      ),
+    });
+  }, [commitCurrentToHistory, handleChange, toast, t, cloudOn, uid]);
+
+  const deleteHistoryItem = useCallback(
+    (id: string) => {
+      const removed = historyRef.current.find((i) => i.id === id);
+      if (!removed) return;
+      historyRef.current = historyRef.current.filter((i) => i.id !== id);
+      setHistory(historyRef.current);
+      if (cloudOn && uid) void cloudUtils.remove("clipboardHistory", uid, id);
+
+      toast({
+        title: t("historyDeleted"),
+        duration: 6000,
+        action: (
+          <ToastAction
+            altText={t("undo")}
+            onClick={() => {
+              const next = trimHistory([removed, ...historyRef.current]);
+              historyRef.current = next;
+              setHistory(next);
+              if (cloudOn && uid) void cloudUtils.set("clipboardHistory", cloudRow(removed), uid);
+            }}
+          >
+            {t("undo")}
+          </ToastAction>
+        ),
+      });
     },
-    [history, thisUser, isCloud],
+    [cloudOn, uid, toast, t],
   );
 
-  // Toggle edit mode and focus textarea if enabled
+  const togglePin = useCallback((id: string) => {
+    const next = trimHistory(
+      historyRef.current.map((i) => {
+        if (i.id !== id) return i;
+        const { pinned: _was, ...rest } = i;
+        return i.pinned ? rest : { ...rest, pinned: true };
+      }),
+    );
+    historyRef.current = next;
+    setHistory(next);
+  }, []);
+
   const toggleEditMode = useCallback(() => {
     setIsEditMode((prev) => {
-      const next = !prev;
-      if (next) {
-        setTimeout(() => textareaRef.current?.focus(), 100);
-      }
-      return next;
+      if (!prev) setTimeout(() => textareaRef.current?.focus(), 100);
+      return !prev;
     });
   }, []);
 
@@ -385,8 +490,7 @@ export default function Clipboard({ isMobile = false }: ClipboardProps) {
     <>
       <div
         ref={containerRef}
-        className={`flex flex-col border rounded-lg overflow-hidden min-h-[400px]`}
-        tabIndex={0}
+        className="flex flex-col border rounded-lg overflow-hidden min-h-[400px]"
         onClick={() => {
           if (!currentText && !currentImage) {
             setIsEditMode(true);
@@ -400,8 +504,12 @@ export default function Clipboard({ isMobile = false }: ClipboardProps) {
           isEditMode={isEditMode}
           onTextChange={handleChange}
           onToggleEditMode={toggleEditMode}
+          onRequestEdit={() => setIsEditMode(true)}
           textareaRef={textareaRef as RefObject<HTMLTextAreaElement>}
-          typing={handleTyping}
+          typing={() => {
+            handleTyping();
+            setShowHistory(false); // typing hides history; opening it later must not
+          }}
         />
         <ClipboardControls
           currentText={currentText}
@@ -415,6 +523,7 @@ export default function Clipboard({ isMobile = false }: ClipboardProps) {
           history={history}
           onSelectItem={selectHistoryItem}
           onDeleteItem={deleteHistoryItem}
+          onTogglePin={togglePin}
           show={showHistory}
         />
       </div>

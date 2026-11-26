@@ -12,6 +12,8 @@ interface ClipboardContentProps {
   isEditMode: boolean;
   onTextChange: (text: string) => void;
   onToggleEditMode: () => void;
+  /** Tapping the text enters edit mode */
+  onRequestEdit?: () => void;
   textareaRef: React.RefObject<HTMLTextAreaElement>;
   typing: () => void;
 }
@@ -22,6 +24,7 @@ export function ClipboardContent({
   isEditMode,
   onTextChange,
   onToggleEditMode,
+  onRequestEdit,
   textareaRef,
   typing,
 }: ClipboardContentProps) {
@@ -74,9 +77,11 @@ export function ClipboardContent({
           onKeyDown={handleKeyboardPaste}
           placeholder={t("noContentPlaceholder")}
           className={`resize-none border-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent overflow-hidden ${
-            !isEditMode ? "cursor-not-allowed" : ""
+            !isEditMode ? "cursor-text" : ""
           }`}
           readOnly={!isEditMode}
+          onClick={() => !isEditMode && onRequestEdit?.()}
+          aria-label={t("clipboard")}
         />
       )}
       <Button
@@ -84,6 +89,8 @@ export function ClipboardContent({
         variant="ghost"
         className="absolute top-2 right-2 h-6 w-6 text-primary"
         onClick={onToggleEditMode}
+        aria-label={t("edit")}
+        title={t("edit")}
       >
         <Pencil className={`h-4 w-4 ${isEditMode ? "text-green-500" : ""}`} />
       </Button>

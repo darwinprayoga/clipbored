@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Check, Archive, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,17 +124,41 @@ export function TodoItemComponent({
     setDesc(todo.description);
   }, [todo.description]);
 
+  // Description autosaves while typing (debounced) and on blur / unmount / page hide,
+  // so a closed or backgrounded app never loses the last words.
+  const pendingDesc = useRef<string | null>(null);
+  const descTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef({ id: todo.id, saved: todo.description, onUpdateDescription });
+  latest.current = { id: todo.id, saved: todo.description, onUpdateDescription };
+
+  const commitDescription = useCallback(() => {
+    if (descTimer.current) clearTimeout(descTimer.current);
+    descTimer.current = null;
+    const value = pendingDesc.current;
+    pendingDesc.current = null;
+    if (value !== null && value !== latest.current.saved) {
+      latest.current.onUpdateDescription(latest.current.id, value);
+    }
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("pagehide", commitDescription);
+    return () => {
+      window.removeEventListener("pagehide", commitDescription);
+      commitDescription();
+    };
+  }, [commitDescription]);
+
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     setDesc(value);
-    autoResizeTextarea(e.target); // still keep auto-resize
+    autoResizeTextarea(e.target);
+    pendingDesc.current = value;
+    if (descTimer.current) clearTimeout(descTimer.current);
+    descTimer.current = setTimeout(commitDescription, 600);
   };
 
-  const handleBlur = () => {
-    if (desc !== todo.description) {
-      onUpdateDescription(todo.id, desc); // Only update if changed
-    }
-  };
+  const handleBlur = commitDescription;
 
   const eta = formatEta(todo.deadline, t);
 

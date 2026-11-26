@@ -1,6 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const envUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const envKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+/** False when env vars are missing; the client then points at a placeholder. */
+export const isSupabaseConfigured = !!envUrl && !!envKey;
+
+export const supabase = createClient(
+  envUrl || "http://localhost:54321",
+  envKey || "public-anon-key",
+);

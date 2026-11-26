@@ -3,33 +3,51 @@
 import { useEffect } from "react";
 import { supabase } from "@/utils/supabase/client";
 import { sanitizedUsername } from "@/components/profile/profile-tab";
+import { useToast } from "@/components/ui/use-toast";
+import { useLanguage } from "@/contexts/language-context";
+
+const RELOAD_FLAG = "autoRegisterReloaded";
 
 export function AutoRegister() {
+  const { toast } = useToast();
+  const { t } = useLanguage();
+
   useEffect(() => {
     const generateUniqueUsername = async (base: string, userId: string) => {
       let baseUsername = sanitizedUsername(base);
       let username = baseUsername;
       let suffix = 1;
 
-      while (true) {
-        const { data, error } = await supabase
-          .from("users")
-          .select("*")
-          .eq("username", username);
+      if (baseUsername.length < 3) baseUsername = `${baseUsername}user`;
+      baseUsername = baseUsername.slice(0, 24);
+      username = baseUsername;
 
-        const isTaken = data?.some((user: any) => user.uid !== userId);
-
+      for (let attempt = 0; attempt < 50; attempt++) {
+        let isTaken = false;
+        const { data: available, error: rpcError } = await supabase.rpc(
+          "username_available",
+          { name: username },
+        );
+        if (!rpcError && typeof available === "boolean") {
+          isTaken = !available;
+        } else {
+          // Fallback when the rpc has not been deployed yet.
+          const { data } = await supabase
+            .from("users")
+            .select("uid")
+            .eq("username", username);
+          isTaken = !!data?.some((user: any) => user.uid !== userId);
+        }
         if (!isTaken) break;
-
         username = `${baseUsername}${suffix}`;
         suffix++;
-        console.error("Error query existing username:", error);
       }
 
       return username;
     };
 
-    const registerUserIfNeeded = async (user: any) => {
+    const registerUserIfNeeded = async (user: any): Promise<void> => {
+      if (!user?.id) return;
       const { data: existingUser, error: selectError } = await supabase
         .from("users")
         .select("uid")
@@ -60,7 +78,6 @@ export function AutoRegister() {
             has_premium: false,
           },
           is_drawer_open: false,
-          has_premium: false,
           storage_type: "localStorage",
         });
 
@@ -70,9 +87,10 @@ export function AutoRegister() {
 
         const { error: insertSettingsError } = await supabase
           .from("user_settings")
-          .insert({
+          .upsert(
+            {
             uid,
-            app_language: navigator.language.split("-")[0],
+            app_language: (navigator.language || "en").split("-")[0],
             app_font: {
               name: "Source Sans Pro",
               value: "'Source Sans Pro', sans-serif",
@@ -94,7 +112,9 @@ export function AutoRegister() {
             settings_drawer_open: false,
             share_drawer_open: false,
             info_drawer_open: false,
-          });
+            },
+            { onConflict: "uid", ignoreDuplicates: true },
+          );
 
         if (insertSettingsError) {
           console.error(
@@ -103,7 +123,29 @@ export function AutoRegister() {
           );
         }
 
-        // Reload after registration
+        if (insertUserError || insertSettingsError) {
+          // Show once per session; never retry in a loop.
+          try {
+            if (sessionStorage.getItem(RELOAD_FLAG + "Failed")) return;
+            sessionStorage.setItem(RELOAD_FLAG + "Failed", "1");
+          } catch {
+            /* ignore */
+          }
+          toast({
+            title: t("registerFailed"),
+            description: t("registerFailedDesc"),
+            variant: "destructive",
+          });
+          return;
+        }
+
+        // Both rows exist: reload at most once per session.
+        try {
+          if (sessionStorage.getItem(RELOAD_FLAG)) return;
+          sessionStorage.setItem(RELOAD_FLAG, "1");
+        } catch {
+          return; // cannot guarantee a single reload
+        }
         location.reload();
       }
     };
@@ -120,6 +162,7 @@ export function AutoRegister() {
     };
 
     checkAndRegister();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return null;

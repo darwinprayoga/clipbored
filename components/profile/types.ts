@@ -1,18 +1,14 @@
-import { StorageType } from "@/contexts/storage-context";
-
 export interface User {
   username: string;
   uid: string;
   email: string;
   image: string;
-  hasPremium: boolean;
 }
 
 export interface ProfileTabProps {
   user: User;
-  updateProfile: (field: keyof User, value: string | boolean) => void;
+  updateProfile: (field: keyof User, value: string) => void;
   handleGoogleLogin: () => void;
-  togglePremium: () => void;
   usernameError: string | null;
   setUsernameError: (error: string | null) => void;
 }
@@ -20,7 +16,11 @@ export interface ProfileTabProps {
 export interface DataStorageTabProps {
   storageType: string;
   openResetDialog: () => void;
-  getCookieExpirationText: () => string;
+  isLoggedIn: boolean;
+  onExport: () => void;
+  onImport: (file: File, mode: "merge" | "replace") => Promise<void>;
+  onDeleteCloudData: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
 }
 
 export interface ResetDataDialogProps {

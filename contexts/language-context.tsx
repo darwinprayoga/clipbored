@@ -6,6 +6,37 @@ import { LANGUAGES, type TranslationKey } from "@/translations";
 import { useStorage } from "@/contexts/storage-context";
 import { useAuth } from "./auth-context";
 import { cloudUtils } from "@/utils/storage-utils";
+import { enUS, id as idLocale, es as esLocale, fr as frLocale, zhCN } from "date-fns/locale";
+import type { Locale } from "date-fns";
+
+const DATE_LOCALES: Record<string, Locale> = {
+  en: enUS,
+  id: idLocale,
+  es: esLocale,
+  fr: frLocale,
+  zh: zhCN,
+};
+
+/** date-fns locale for an app language code (falls back to English). */
+export function getDateLocale(lang: string): Locale {
+  return DATE_LOCALES[lang] ?? enUS;
+}
+
+const DEFAULT_LANGUAGE = "en";
+
+/** Clamp any language string (e.g. "pt-BR") to a supported code. */
+const clampLanguage = (code: unknown): string => {
+  if (typeof code !== "string") return DEFAULT_LANGUAGE;
+  const base = code.split("-")[0].toLowerCase();
+  return Object.prototype.hasOwnProperty.call(LANGUAGES, base)
+    ? base
+    : DEFAULT_LANGUAGE;
+};
+
+const detectLanguage = (): string =>
+  typeof navigator === "undefined"
+    ? DEFAULT_LANGUAGE
+    : clampLanguage(navigator.language);
 
 // Type for our language context
 type LanguageContextType = {
@@ -20,9 +51,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(
 );
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [currentLanguage, setCurrentLanguage] = useState<string>(
-    navigator.language.split("-")[0],
-  );
+  const [currentLanguage, setCurrentLanguage] = useState<string>(detectLanguage);
   const { setItem, getItem, isStorageReady } = useStorage();
   const { thisUser, isCloud } = useAuth();
 
@@ -41,7 +70,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       } else {
         if (!isStorageReady) return;
         const value = await getItem(key);
-        if (value !== undefined) setter(value);
+        if (value !== undefined && value !== null) setter(value);
       }
     } catch (error) {
       console.error(`Failed to load setting "${key}":`, error);
@@ -73,15 +102,20 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // Keys and setters for loading on mount
   const settingLoaders: Record<SettingKey, (val: any) => void> = {
     appLanguage: (val) =>
-      setCurrentLanguage(val ?? navigator.language.split("-")[0]),
+      setCurrentLanguage(val ? clampLanguage(val) : detectLanguage()),
   };
 
-  // Load settings (activeTab + settingsDrawerOpen)
+  // Load the saved language
   useEffect(() => {
     Object.entries(settingLoaders).forEach(([key, setter]) => {
       loadSetting(key as SettingKey, setter);
     });
   }, [isStorageReady, getItem, thisUser, isCloud]);
+
+  // Keep <html lang> in sync with the selected language
+  useEffect(() => {
+    document.documentElement.lang = currentLanguage;
+  }, [currentLanguage]);
 
   // Translation function
   const t = (key: TranslationKey): string => {

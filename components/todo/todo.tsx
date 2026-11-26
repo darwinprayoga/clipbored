@@ -2,204 +2,266 @@
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Archive, Trash2 } from "lucide-react";
+import { Plus, Archive, Trash2, CheckCheck, Bell, BellOff } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
-import { useStorage } from "@/contexts/storage-context";
 import type { TodoItem } from "@/types/todo";
 import { TodoList } from "./todo-list";
 import { TodoEtaDialog } from "./todo-eta-dialog";
 import { getRandomJokes } from "@/data/jokes";
-import { useDebouncedCallback } from "use-debounce";
 import { autoResizeTextarea } from "@/utils/todo-utils";
-import { useEffect, useRef, useState } from "react";
-import { cloudUtils } from "@/utils/storage-utils";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  cloudUtils,
+  convertKeysToCamelCase,
+  localUtils,
+} from "@/utils/storage-utils";
+import {
+  addSyncedId,
+  ensureUuids,
+  getSyncedIds,
+  isSeeded,
+  markSeeded,
+  reconcile,
+  removeSyncedId,
+  setSyncedIds,
+} from "@/utils/sync-utils";
 import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/components/ui/use-toast";
+import { ToastAction } from "@/components/ui/toast";
+import { useStorageEvent } from "@/hooks/use-storage-event";
+import { showSystemNotification, useDeadlineReminders } from "@/hooks/use-deadline-reminders";
 import { v4 as uuidv4 } from "uuid";
 
+const isRecord = (x: unknown): x is Record<string, any> =>
+  !!x && typeof x === "object";
+
+const normalizeTodo = (raw: any): TodoItem => ({
+  id: String(raw.id),
+  text: raw.text ?? "",
+  description: raw.description ?? "",
+  completed: !!raw.completed,
+  archived: !!raw.archived,
+  priority: raw.priority ?? "-",
+  createdAt: Number(raw.createdAt ?? Date.now()),
+  deadline: Number(raw.deadline ?? 0),
+});
+
+const seedTodos = (lang: string): TodoItem[] =>
+  getRandomJokes(lang, "todo", 4).map((joke, index) => ({
+    id: uuidv4(),
+    text: joke.text || "Lorem ipsum dolor sit amet",
+    description: joke.description || "",
+    completed: index < 2,
+    archived: index === 3,
+    priority: joke.priority || (index + 1).toString(),
+    createdAt: Date.now() - 86400000 / (index + 1),
+    deadline: 0,
+  }));
+
 export default function Todo() {
-  const [todos, setTodos] = useState<TodoItem[]>([]);
-  const [isAdding, setIsAdding] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<string>("active");
+  const { t, currentLanguage } = useLanguage();
+  const { thisUser, isCloud } = useAuth();
+  const { toast } = useToast();
+
+  // Local storage is the source of truth: read it synchronously on mount so a
+  // later effect can never overwrite saved data with an empty list.
+  const [todos, setTodos] = useState<TodoItem[]>(() => {
+    const saved = localUtils.get("todos");
+    if (Array.isArray(saved)) return saved.filter(isRecord).map(normalizeTodo);
+    return isSeeded("todos") ? [] : seedTodos(currentLanguage);
+  });
+  const [isAdding, setIsAdding] = useState<boolean>(
+    () => localUtils.get("todoIsAdding") === true,
+  );
+  const [activeTab, setActiveTab] = useState<string>(() =>
+    localUtils.get("todoActiveTab") === "archived" ? "archived" : "active",
+  );
   const [etaDialogOpen, setEtaDialogOpen] = useState<boolean>(false);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
-  const [selectedEtaDate, setSelectedEtaDate] = useState<Date>(new Date());
+  const [selectedEtaDate, setSelectedEtaDate] = useState<Date | null>(null);
   const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
-  const { t, currentLanguage } = useLanguage();
-  const { getItem, setItem, isStorageReady } = useStorage();
-  const { thisUser, isCloud } = useAuth();
+  const [newTaskText, setNewTaskText] = useState<string>("");
+  const [remindersOn, setRemindersOn] = useState<boolean>(
+    () => localUtils.get("remindersEnabled") === true,
+  );
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const sortTodos = (todos: any[]) =>
-    [...todos].sort((a, b) => {
-      // 1. Sort by priority (lower number = higher priority)
-      if (a.priority !== b.priority) {
-        return a.priority - b.priority;
-      }
+  const uid = thisUser?.id;
+  const cloudOn = !!(uid && isCloud);
 
-      // 2. Sort by deadline (newer first, so descending)
-      const aDeadline = a.deadline ? new Date(a.deadline).getTime() : 0;
-      const bDeadline = b.deadline ? new Date(b.deadline).getTime() : 0;
-      if (aDeadline !== bDeadline) {
-        return bDeadline - aDeadline; // newer deadlines first
-      }
+  // Latest list for async code and for several updates within one tick
+  const todosRef = useRef(todos);
+  todosRef.current = todos;
 
-      // 3. Sort by createdAt (older first)
-      const aCreated = new Date(a.createdAt).getTime();
-      const bCreated = new Date(b.createdAt).getTime();
-      if (aCreated !== bCreated) {
-        return aCreated - bCreated;
-      }
+  // --- deadline reminders (while the app is open) ----------------------------
+  useDeadlineReminders(todos, {
+    enabled: remindersOn,
+    onDue: (todo) => {
+      toast({ title: t("dueSoon"), description: todo.text, duration: 10000 });
+      void showSystemNotification(t("dueSoon"), todo.text);
+    },
+  });
 
-      // 4. Sort alphabetically by `.text`
-      return a.text.localeCompare(b.text);
-    });
-
-  const initDatas = async (uid: string) => {
-    const savedIsAdding = await getItem("todoIsAdding");
-    const [todos, settings] = await Promise.all([
-      cloudUtils.get("todos", uid),
-      cloudUtils.get("settings", uid),
-    ]);
-
-    if (savedIsAdding) setIsAdding(savedIsAdding);
-    setTodos(sortTodos(todos));
-    const setting = settings[0];
-    setActiveTab(setting.todoActiveTab);
+  const toggleReminders = async () => {
+    if (remindersOn) {
+      setRemindersOn(false);
+      localUtils.set("remindersEnabled", false);
+      return;
+    }
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      await Notification.requestPermission().catch(() => "default");
+    }
+    if (typeof Notification !== "undefined" && Notification.permission === "denied") {
+      toast({ title: t("remindersBlocked") }); // in-app toasts still work
+    }
+    setRemindersOn(true);
+    localUtils.set("remindersEnabled", true);
+    toast({ title: t("remindersOn"), description: t("remindersNote") });
   };
 
-  const updateSetting = async (
-    key: string,
-    value: any,
-    localSetter: (val: any) => void,
-  ) => {
-    if (thisUser && isCloud) {
-      await cloudUtils.set(
-        "settings",
-        {
-          uid: thisUser.id,
-          [key]: value,
-        },
-        thisUser.id,
-      );
-    }
-    localSetter(value);
-  };
-
-  const activeChange = async () => {
-    const value = activeTab === "active" ? "archived" : "active";
-    await updateSetting("todoActiveTab", value, setActiveTab);
-  };
-
-  const persist = useDebouncedCallback((key: string, value: any) => {
-    if (isStorageReady) setItem(key, value);
-  }, 300);
-
-  const loadTodosFromStorage = async () => {
-    try {
-      const savedTodos = await getItem("todos");
-      if (Array.isArray(savedTodos)) {
-        setTodos(savedTodos);
-      } else {
-        loadDummyData();
-      }
-
-      const savedActiveTab = await getItem("todoActiveTab");
-      if (savedActiveTab) setActiveTab(savedActiveTab);
-
-      const savedIsAdding = await getItem("todoIsAdding");
-      if (savedIsAdding) setIsAdding(savedIsAdding);
-    } catch (error) {
-      console.error("Error during initialization:", error);
-    }
-  };
+  // --- persistence (synchronous: nothing is lost on tab close) -------------
+  useEffect(() => {
+    markSeeded("todos");
+  }, []);
 
   useEffect(() => {
-    if (thisUser && isCloud) {
-      initDatas(thisUser.id);
-
-      const subscription = cloudUtils.subscribe(
-        "todos",
-        thisUser.id,
-        async () => {
-          await initDatas(thisUser.id);
-        },
-      );
-
-      return () => {
-        cloudUtils.removeChannel(subscription);
-      };
-    } else {
-      if (!isStorageReady) return;
-      loadTodosFromStorage();
-    }
-  }, [isStorageReady, thisUser, isCloud]);
-
-  const loadDummyData = async () => {
-    const savedTodos = await getItem("todos");
-    if (Array.isArray(savedTodos)) {
-      setTodos(savedTodos);
-    } else {
-      const jokeItems = getRandomJokes(currentLanguage, "todo", 4);
-
-      const dummyTodos: TodoItem[] = jokeItems.map((joke, index) => ({
-        id: (index + 1).toString(),
-        text: joke.text || "Lorem ipsum dolor sit amet",
-        description: joke.description || "",
-        completed: index < 2,
-        archived: index === 3,
-        priority: joke.priority || (index + 1).toString(),
-        createdAt: Date.now() - 86400000 / (index + 1),
-        deadline: 0,
-      }));
-
-      setTodos(dummyTodos);
-
-      if (isStorageReady) {
-        try {
-          persist("todos", dummyTodos);
-        } catch (error) {
-          console.error("Error saving dummy todos to storage:", error);
-        }
-      } else {
-        console.warn("Storage not ready, dummy todos not saved");
-      }
-    }
-  };
+    localUtils.set("todos", todos);
+  }, [todos]);
 
   useEffect(() => {
-    if (!isStorageReady) return;
-    try {
-      persist("todos", todos);
-    } catch (error) {
-      console.error("Failed to save todos to storage:", error);
-    }
-  }, [todos, isStorageReady, persist]);
+    localUtils.set("todoActiveTab", activeTab);
+  }, [activeTab]);
 
   useEffect(() => {
-    if (isStorageReady) persist("todoActiveTab", activeTab);
-  }, [activeTab, isStorageReady, persist]);
-
-  useEffect(() => {
-    if (isStorageReady) persist("todoIsAdding", isAdding);
-  }, [isAdding, isStorageReady, persist]);
-
-  useEffect(() => {
-    // Focus the first input element when the step changes
-    const inputElement = document.querySelector(
-      "input:not([disabled])",
-    ) as HTMLInputElement;
-    if (isAdding) {
-      setTimeout(() => {
-        inputElement?.focus();
-      }, 100);
-    }
+    localUtils.set("todoIsAdding", isAdding);
   }, [isAdding]);
 
-  const addTask = async (text: string) => {
-    let data: TodoItem[];
+  // Another tab / the installed PWA changed the list
+  useStorageEvent("todos", (value) => {
+    if (Array.isArray(value)) setTodos(value.filter(isRecord).map(normalizeTodo));
+  });
+
+  // --- cloud mirror ----------------------------------------------------------
+  useEffect(() => {
+    if (!cloudOn || !uid) return;
+    let cancelled = false;
+
+    const sync = async () => {
+      await cloudUtils.flush(); // send local edits before reading
+      const { data, error } = await cloudUtils.tryGet("todos", uid);
+      if (cancelled || error || !data) return; // offline: keep the local copy
+
+      const remote = data.map(normalizeTodo);
+      const local = ensureUuids(todosRef.current);
+      const { merged, toUpload } = reconcile(
+        local,
+        remote,
+        getSyncedIds("todos", uid),
+      );
+
+      // Edits not yet on the server win over the server's older copy
+      const finalList = merged.map((item) =>
+        cloudUtils.hasPending("todos", uid, item.id)
+          ? (local.find((l) => l.id === item.id) ?? item)
+          : item,
+      );
+
+      toUpload.forEach((item) => void cloudUtils.set("todos", item, uid));
+      setSyncedIds(
+        "todos",
+        uid,
+        finalList.map((i) => i.id),
+      );
+      todosRef.current = finalList;
+      setTodos(finalList);
+
+      const { data: settings } = await cloudUtils.tryGet("settings", uid);
+      const saved = settings?.[0]?.todoActiveTab;
+      if (!cancelled && (saved === "active" || saved === "archived")) {
+        setActiveTab(saved);
+      }
+    };
+    void sync();
+
+    const subscription = cloudUtils.subscribe("todos", uid, (payload: any) => {
+      if (payload.eventType === "DELETE") {
+        const id = payload.old?.id;
+        if (!id || cloudUtils.hasPending("todos", uid, id)) return;
+        removeSyncedId("todos", uid, id);
+        setTodos((prev) => prev.filter((t) => t.id !== id));
+        return;
+      }
+      if (!payload.new) return;
+      const row = normalizeTodo(convertKeysToCamelCase(payload.new));
+      addSyncedId("todos", uid, row.id);
+      if (cloudUtils.hasPending("todos", uid, row.id)) return;
+      setTodos((prev) =>
+        prev.some((t) => t.id === row.id)
+          ? prev.map((t) => (t.id === row.id ? row : t))
+          : [...prev, row],
+      );
+    });
+
+    return () => {
+      cancelled = true;
+      cloudUtils.removeChannel(subscription);
+    };
+  }, [cloudOn, uid]);
+
+  // --- mutations: update the UI first, then mirror to the cloud ------------
+  const update = useCallback(
+    (id: string, patch: Partial<TodoItem>) => {
+      const target = todosRef.current.find((t) => t.id === id);
+      if (!target) return;
+      const updated = { ...target, ...patch };
+      todosRef.current = todosRef.current.map((t) => (t.id === id ? updated : t));
+      setTodos(todosRef.current);
+      if (cloudOn && uid) void cloudUtils.set("todos", updated, uid);
+    },
+    [cloudOn, uid],
+  );
+
+  const removeMany = useCallback(
+    (ids: string[]) => {
+      const removed = todosRef.current.filter((t) => ids.includes(t.id));
+      if (!removed.length) return;
+      todosRef.current = todosRef.current.filter((t) => !ids.includes(t.id));
+      setTodos(todosRef.current);
+      setSelectedTasks((prev) => prev.filter((id) => !ids.includes(id)));
+      if (cloudOn && uid) {
+        ids.forEach((id) => void cloudUtils.remove("todos", uid, id));
+      }
+
+      // Undo puts the exact items back
+      toast({
+        title: t("taskDeleted").replace("{count}", String(removed.length)),
+        duration: 6000,
+        action: (
+          <ToastAction
+            altText={t("undo")}
+            onClick={() => {
+              todosRef.current = [...todosRef.current, ...removed];
+              setTodos(todosRef.current);
+              if (cloudOn && uid) {
+                removed.forEach((r) => void cloudUtils.set("todos", r, uid));
+              }
+            }}
+          >
+            {t("undo")}
+          </ToastAction>
+        ),
+      });
+    },
+    [cloudOn, uid, toast, t],
+  );
+
+  const addTask = (rawText: string) => {
+    const text = rawText.trim();
+    if (!text) return;
 
     const newTodo: TodoItem = {
       id: uuidv4(),
-      text: text,
+      text,
       description: "",
       completed: false,
       archived: false,
@@ -208,230 +270,117 @@ export default function Todo() {
       deadline: 0,
     };
 
-    data = [...todos, newTodo];
+    todosRef.current = [...todosRef.current, newTodo];
+    setTodos(todosRef.current);
+    if (cloudOn && uid) void cloudUtils.set("todos", newTodo, uid);
 
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", newTodo, thisUser.id);
-    } else {
-      setTodos(data);
-      setTimeout(() => {
-        persist("todos", data);
-      }, 100);
-    }
-
-    setIsAdding(false);
+    // Stay in add mode so several tasks can be entered in a row
     setNewTaskText("");
+    if (textareaRef.current) textareaRef.current.style.height = "auto";
+    textareaRef.current?.focus();
   };
 
-  const toggleComplete = async (id: string) => {
-    const targetTodo = todos.find((t) => t.id === id);
-    if (!targetTodo) return;
-
-    const updatedTodo = { ...targetTodo, completed: !targetTodo.completed };
-
-    // Sync change with storage
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", updatedTodo, thisUser.id);
-    } else {
-      // Update UI state immediately
-      setTodos((prev) => prev.map((t) => (t.id === id ? updatedTodo : t)));
-    }
+  const toggleComplete = (id: string) => {
+    const target = todosRef.current.find((t) => t.id === id);
+    if (target) update(id, { completed: !target.completed });
   };
 
-  const archiveTask = async (id: string) => {
-    const targetTodo = todos.find((todo) => todo.id === id);
-    if (!targetTodo) return;
+  const archiveTask = (id: string) => update(id, { archived: true });
 
-    const updatedTodo = { ...targetTodo, archived: true };
-
-    // Sync change with storage
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", updatedTodo, thisUser.id);
-    } else {
-      // Update UI state immediately
-      setTodos((prev) =>
-        prev.map((todo) => (todo.id === id ? updatedTodo : todo)),
-      );
-    }
-  };
-
-  const deleteTask = async (id: string) => {
-    const targetTodo = todos.find((todo) => todo.id === id);
-    if (!targetTodo) return;
-
-    if (thisUser && isCloud) {
-      await cloudUtils.remove("todos", thisUser.id, id);
-    }
-
-    // Always update local state
-    setTodos((prev) => prev.filter((todo) => todo.id !== id));
+  const restoreTask = (id: string) => {
+    update(id, { archived: false });
     setSelectedTasks((prev) => prev.filter((taskId) => taskId !== id));
   };
 
-  const deleteSelectedTasks = async () => {
-    if (thisUser && isCloud) {
-      const deletePromises = selectedTasks.map((id) =>
-        cloudUtils.remove("todos", thisUser.id, id),
-      );
-      await Promise.all(deletePromises);
+  const archiveCompleted = () => {
+    const ids = todosRef.current
+      .filter((todo) => todo.completed && !todo.archived)
+      .map((todo) => todo.id);
+    ids.forEach((id) => update(id, { archived: true }));
+    if (ids.length) {
+      toast({
+        title: t("tasksArchived").replace("{count}", String(ids.length)),
+      });
     }
+  };
 
-    // Always update local state
-    setTodos((prev) => prev.filter((todo) => !selectedTasks.includes(todo.id)));
+  const activeChange = () => {
+    const value = activeTab === "active" ? "archived" : "active";
+    setActiveTab(value);
     setSelectedTasks([]);
-  };
-
-  const restoreTask = async (id: string) => {
-    const targetTodo = todos.find((todo) => todo.id === id);
-    if (!targetTodo) return;
-
-    const updatedTodo = { ...targetTodo, archived: false };
-
-    // Sync change with storage
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", updatedTodo, thisUser.id);
+    if (cloudOn && uid) {
+      void cloudUtils.set("settings", { todoActiveTab: value }, uid);
     }
-
-    // Always update local state
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? updatedTodo : todo)),
-    );
-    setSelectedTasks((prev) => prev.filter((taskId) => taskId !== id));
-  };
-
-  const updateTaskText = async (id: string, text: string) => {
-    const targetTodo = todos.find((todo) => todo.id === id);
-    if (!targetTodo) return;
-
-    const updatedTodo = { ...targetTodo, text };
-
-    // Sync change with storage
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", updatedTodo, thisUser.id);
-    }
-
-    // Always update local state
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? updatedTodo : todo)),
-    );
-  };
-
-  // Handle desc changes with cloud or local update
-  const updateDescription = async (id: string, description: string) => {
-    const targetTodo = todos.find((todo) => todo.id === id);
-    if (!targetTodo) return;
-
-    const updatedTodo = { ...targetTodo, description };
-
-    // Sync change with storage
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", updatedTodo, thisUser.id);
-    }
-
-    // Always update local state
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? updatedTodo : todo)),
-    );
-  };
-
-  const updatePriority = async (id: string, priority: string) => {
-    const targetTodo = todos.find((todo) => todo.id === id);
-    if (!targetTodo) return;
-
-    const updatedTodo = { ...targetTodo, priority };
-
-    // Sync change with storage
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", updatedTodo, thisUser.id);
-    }
-
-    // Always update local state
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? updatedTodo : todo)),
-    );
   };
 
   const openEtaDialog = (id: string) => {
-    const todo = todos.find((t) => t.id === id);
+    const todo = todosRef.current.find((t) => t.id === id);
     if (todo) {
       setSelectedTodoId(id);
-      setSelectedEtaDate(new Date(todo.deadline));
+      setSelectedEtaDate(todo.deadline ? new Date(todo.deadline) : null);
       setEtaDialogOpen(true);
     }
   };
 
-  const updateEta = async (date: Date) => {
+  const updateEta = (date: Date | null) => {
     if (!selectedTodoId) return;
-
-    const targetTodo = todos.find((todo) => todo.id === selectedTodoId);
-    if (!targetTodo) return;
-
-    const updatedTodo = { ...targetTodo, deadline: date.getTime() };
-
-    // Sync change with storage
-    if (thisUser && isCloud) {
-      await cloudUtils.set("todos", updatedTodo, thisUser.id);
-    }
-
-    // Always update local state and UI controls
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === selectedTodoId ? updatedTodo : todo)),
-    );
+    update(selectedTodoId, { deadline: date ? date.getTime() : 0 });
     setEtaDialogOpen(false);
     setSelectedTodoId(null);
   };
 
   const toggleTaskSelection = (id: string) => {
     setSelectedTasks((prev) =>
-      prev.includes(id)
-        ? prev.filter((taskId) => taskId !== id)
-        : [...prev, id],
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
-  const selectAllArchivedTasks = () => {
-    const archivedTaskIds = todos
-      .filter((todo) => todo.archived)
-      .map((todo) => todo.id);
-
-    if (selectedTasks.length === archivedTaskIds.length) {
-      setSelectedTasks([]);
-    } else {
-      setSelectedTasks(archivedTaskIds);
-    }
-  };
-
-  const archivedTasksCount = todos.filter((todo) => todo.archived).length;
+  const archivedIds = todos.filter((todo) => todo.archived).map((x) => x.id);
   const allArchivedSelected =
-    archivedTasksCount > 0 && selectedTasks.length === archivedTasksCount;
+    archivedIds.length > 0 && selectedTasks.length === archivedIds.length;
+  const completedActiveCount = todos.filter(
+    (todo) => todo.completed && !todo.archived,
+  ).length;
 
-  // add task form
-  const [newTaskText, setNewTaskText] = useState<string>("");
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const selectAllArchivedTasks = () =>
+    setSelectedTasks(allArchivedSelected ? [] : archivedIds);
 
-  // Auto-focus the textarea when the component mounts
   useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.focus();
+    if (isAdding) {
+      const timer = setTimeout(() => textareaRef.current?.focus(), 100);
+      return () => clearTimeout(timer);
     }
-  }, []);
+  }, [isAdding]);
 
   return (
     <div className="flex flex-col border rounded-lg min-h-[400px] todo-container">
-      <div className="p-2 border-b">
+      <div className="p-2 border-b flex items-center gap-2">
         <Tabs
           defaultValue="active"
           value={activeTab}
           onValueChange={activeChange}
+          className="flex-1"
         >
           <TabsList className="grid grid-cols-2">
-            <TabsTrigger value="active">{t("active")}</TabsTrigger>
-            <TabsTrigger value="archived">
+            <TabsTrigger value="active" aria-controls={undefined}>{t("active")}</TabsTrigger>
+            <TabsTrigger value="archived" aria-controls={undefined}>
               <Archive className="h-4 w-4 mr-2" />
               {t("archived")}
             </TabsTrigger>
           </TabsList>
         </Tabs>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={`h-10 w-10 shrink-0 ${remindersOn ? "text-primary" : "text-muted-foreground"}`}
+          onClick={() => void toggleReminders()}
+          aria-pressed={remindersOn}
+          aria-label={remindersOn ? t("remindersOn") : t("remindMe")}
+          title={remindersOn ? t("remindersOn") : t("remindMe")}
+          data-testid="reminders-toggle"
+        >
+          {remindersOn ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+        </Button>
       </div>
 
       <div className="flex-1">
@@ -441,10 +390,10 @@ export default function Todo() {
           onToggleComplete={toggleComplete}
           onArchive={archiveTask}
           onRestore={restoreTask}
-          onDelete={deleteTask}
-          onUpdateText={updateTaskText}
-          onUpdateDescription={updateDescription}
-          onUpdatePriority={updatePriority}
+          onDelete={(id) => removeMany([id])}
+          onUpdateText={(id, text) => update(id, { text })}
+          onUpdateDescription={(id, description) => update(id, { description })}
+          onUpdatePriority={(id, priority) => update(id, { priority })}
           onOpenEtaDialog={openEtaDialog}
           selectedTasks={selectedTasks}
           onToggleSelection={toggleTaskSelection}
@@ -465,18 +414,21 @@ export default function Todo() {
                     autoResizeTextarea(e.target);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && e.ctrlKey) {
+                    if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       addTask(newTaskText);
+                    } else if (e.key === "Escape") {
+                      setIsAdding(false);
                     }
                   }}
+                  aria-label={t("enterTask")}
                   placeholder={t("enterTask")}
                   className="flex-1 min-h-[36px] p-2 rounded-md border border-input bg-transparent text-sm resize-none overflow-hidden focus:outline-none focus:ring-1 focus:ring-ring"
                   rows={1}
                 />
                 <div className="flex gap-2">
                   <Button
-                    disabled={!newTaskText}
+                    disabled={!newTaskText.trim()}
                     size="sm"
                     onClick={() => addTask(newTaskText)}
                   >
@@ -492,19 +444,29 @@ export default function Todo() {
                 </div>
               </div>
               <p className="text-xs text-muted-foreground mt-1 ml-2 mb-2 hidden md:block">
-                Press Ctrl+Enter to save
+                {t("pressEnterToSave")}
               </p>
             </section>
           ) : (
-            <div className="p-2 flex justify-center">
+            <div className="p-2 flex justify-center gap-2">
               <Button
                 variant="ghost"
-                className="text-primary w-full"
+                className="text-primary flex-1"
                 onClick={() => setIsAdding(true)}
               >
                 <Plus className="h-4 w-4 mr-2" />
                 {t("addTask")}
               </Button>
+              {completedActiveCount > 0 && (
+                <Button
+                  variant="ghost"
+                  className="text-muted-foreground"
+                  onClick={archiveCompleted}
+                >
+                  <CheckCheck className="h-4 w-4 mr-2" />
+                  {t("archiveCompleted")} ({completedActiveCount})
+                </Button>
+              )}
             </div>
           )}
         </>
@@ -525,7 +487,7 @@ export default function Todo() {
             <Button
               variant="destructive"
               size="sm"
-              onClick={deleteSelectedTasks}
+              onClick={() => removeMany(selectedTasks)}
               className="flex items-center gap-1"
             >
               <Trash2 className="h-4 w-4" />

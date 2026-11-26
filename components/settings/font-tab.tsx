@@ -6,10 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, FileSlidersIcon as SliderIcon, Star } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { useEffect } from "react";
 import { Slider } from "@/components/ui/slider";
 import { useLanguage } from "@/contexts/language-context";
-import { useFont } from "@/contexts/font-context";
+import { useFont, loadFontPreviews } from "@/contexts/font-context";
 import { FontButton } from "./font-button";
 
 interface FontTabProps {
@@ -30,6 +30,9 @@ export function FontTab({ searchQuery, onSearchChange }: FontTabProps) {
     availableSizes,
   } = useFont();
 
+  // Load preview fonts only while this tab is mounted (one deduped <link> per family)
+  useEffect(() => loadFontPreviews(availableFonts), [availableFonts]);
+
   const filteredFonts = availableFonts.filter((font) =>
     font.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
@@ -40,8 +43,10 @@ export function FontTab({ searchQuery, onSearchChange }: FontTabProps) {
   return (
     <>
       <div className="mb-4 relative">
-        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute left-2 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Input
+          type="search"
+          aria-label={t("searchFonts")}
           placeholder={t("searchFonts")}
           value={searchQuery}
           onChange={onSearchChange}
@@ -50,17 +55,18 @@ export function FontTab({ searchQuery, onSearchChange }: FontTabProps) {
       </div>
 
       <div className="mb-6">
-        <Label className="text-sm font-medium mb-2 block">
+        <Label id="font-size-label" className="text-sm font-medium mb-2 block">
           {t("fontSize")}
         </Label>
         <div className="flex items-center gap-4">
-          <SliderIcon className="h-4 w-4 text-muted-foreground" />
+          <SliderIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Slider
             value={[fontSize.size]}
             min={12}
             max={24}
             step={1}
             className="flex-1"
+            aria-labelledby="font-size-label"
             onValueChange={(value) => {
               const size = value[0];
               const closestSize = availableSizes.reduce((prev, curr) => {
@@ -84,8 +90,13 @@ export function FontTab({ searchQuery, onSearchChange }: FontTabProps) {
         </TabsList>
 
         <TabsContent value="all" className="mt-2">
-          <ScrollArea className="h-[350px] pr-4">
-            <div className="grid grid-cols-1 gap-3 p-1">
+          <div className="max-h-[40dvh] overflow-y-auto p-1 pr-2">
+            {filteredFonts.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                {t("noResults")}
+              </p>
+            ) : (
+            <div className="grid grid-cols-1 gap-3">
               {filteredFonts.map((font) => (
                 <FontButton
                   key={font.name}
@@ -97,17 +108,18 @@ export function FontTab({ searchQuery, onSearchChange }: FontTabProps) {
                 />
               ))}
             </div>
-          </ScrollArea>
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="favorites" className="mt-2">
-          <ScrollArea className="h-[350px] pr-4">
+          <div className="max-h-[40dvh] overflow-y-auto p-1 pr-2">
             {favoriteFonts.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40 text-center">
-                <Star className="h-10 w-10 text-muted-foreground mb-2" />
-                <p className="text-muted-foreground">{t("noFavorites")}</p>
+                <Star className="h-10 w-10 text-muted-foreground mb-2" aria-hidden="true" />
+                <p className="text-muted-foreground">{t("noFavoritesFonts")}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Click the star icon on any font to add it to your favorites
+                  {t("noFavoritesFontsDesc")}
                 </p>
               </div>
             ) : (
@@ -124,7 +136,7 @@ export function FontTab({ searchQuery, onSearchChange }: FontTabProps) {
                 ))}
               </div>
             )}
-          </ScrollArea>
+          </div>
         </TabsContent>
       </Tabs>
     </>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import { Star } from "lucide-react";
+import { useLanguage } from "@/contexts/language-context";
 
 interface FontButtonProps {
   font: {
@@ -21,51 +21,38 @@ export function FontButton({
   onSelect,
   onFavorite,
 }: FontButtonProps) {
-  const fontId = `font-${font.name.replace(/\s+/g, "-").toLowerCase()}`;
-
-  useEffect(() => {
-    const styleEl = document.createElement("style");
-    styleEl.id = fontId;
-    styleEl.innerHTML = `
-      .${fontId} {
-        font-family: ${font.value} !important;
-      }
-    `;
-    document.head.appendChild(styleEl);
-
-    return () => {
-      const existingStyle = document.getElementById(fontId);
-      if (existingStyle) {
-        document.head.removeChild(existingStyle);
-      }
-    };
-  }, [font.value, fontId]);
+  const { t } = useLanguage();
 
   return (
     <div
-      className={`relative flex items-center justify-between p-3 rounded-md border transition-all w-full ${
+      className={`relative flex items-center justify-between rounded-md border transition-all w-full ${
         isActive
           ? "border-[var(--main-color)] ring-1 ring-[var(--main-color)]"
           : "border-[var(--app-border)] hover:border-[var(--main-color)]"
       }`}
-      onClick={onSelect}
     >
-      <div className="flex flex-col gap-1 items-start w-full">
-        <span className={`${fontId} text-sm font-semibold`}>{font.name}</span>
-        <div className={`${fontId} text-xs`}>
-          The quick brown fox jumps over the lazy dog
-        </div>
-      </div>
       <button
-        className="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 ml-2 flex-shrink-0"
-        onClick={(e) => {
-          e.stopPropagation();
-          onFavorite();
-        }}
+        type="button"
+        aria-pressed={isActive}
+        onClick={onSelect}
+        className="flex min-h-10 min-w-0 flex-1 flex-col items-start gap-1 rounded-md p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
+        style={{ fontFamily: font.value }}
+      >
+        <span className="text-sm font-semibold">{font.name}</span>
+        <span className="text-xs">{t("fontSample")}</span>
+      </button>
+      <button
+        type="button"
+        aria-pressed={isFavorite}
+        aria-label={`${isFavorite ? t("removeFromFavorites") : t("addToFavorites")}: ${font.name}`}
+        className="mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
+        onClick={onFavorite}
       >
         <Star
-          className={`h-3.5 w-3.5 ${
-            isFavorite ? "fill-yellow-400 text-yellow-400" : "text-gray-400"
+          className={`h-4 w-4 ${
+            isFavorite
+              ? "fill-yellow-400 text-yellow-500"
+              : "text-muted-foreground"
           }`}
         />
       </button>

@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useLanguage } from "@/contexts/language-context"
 
 interface ThemeDeleteDialogProps {
   open: boolean
@@ -19,19 +20,21 @@ interface ThemeDeleteDialogProps {
 }
 
 export function ThemeDeleteDialog({ open, onOpenChange, themeToDelete, onDelete }: ThemeDeleteDialogProps) {
+  const { t } = useLanguage()
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete Theme</AlertDialogTitle>
+          <AlertDialogTitle>{t("deleteTheme")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to delete the theme "{themeToDelete}"? This action cannot be undone.
+            {t("deleteThemeConfirm").replace("{name}", themeToDelete ?? "")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onDelete} className="bg-red-500 hover:bg-red-600">
-            Delete
+          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+          <AlertDialogAction onClick={onDelete} className="bg-red-700 text-white hover:bg-red-800">
+            {t("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

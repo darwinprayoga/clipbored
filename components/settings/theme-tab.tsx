@@ -7,13 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Plus, Star } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLanguage } from "@/contexts/language-context";
 import { useAppTheme } from "@/contexts/theme-context";
 import { ThemeButton } from "./theme-button";
 import { ThemeEditor } from "./theme-editor";
 import { ThemeDeleteDialog } from "./theme-delete-dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { deriveMainHover, deriveSurfaceColors } from "./theme-colors";
 
 interface ThemeTabProps {
   searchQuery: string;
@@ -71,49 +71,16 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
   // Function to generate a random theme
   const generateRandomTheme = () => {
     const mainColor = generateRandomColor();
-    const mainHoverColor = adjustColorBrightness(mainColor, -20);
     const bgColor = Math.random() > 0.5 ? "#ffffff" : "#1e1e2e";
-    const isDark = isColorDark(bgColor);
 
     setCustomTheme({
       ...customTheme,
       background: bgColor,
       main: mainColor,
-      mainHover: mainHoverColor,
-      text: isDark ? "#cdd6f4" : "#333333",
-      subtext: isDark ? "#a6adc8" : "#666666",
-      border: isDark ? "#313244" : "#e5e7eb",
-      card: isDark ? "#181825" : "#f9fafb",
+      mainHover: deriveMainHover(mainColor, bgColor),
+      ...deriveSurfaceColors(bgColor),
       accent: mainColor,
     });
-  };
-
-  // Function to adjust color brightness
-  const adjustColorBrightness = (hex: string, percent: number) => {
-    let r = Number.parseInt(hex.substring(1, 3), 16);
-    let g = Number.parseInt(hex.substring(3, 5), 16);
-    let b = Number.parseInt(hex.substring(5, 7), 16);
-
-    r = Math.max(0, Math.min(255, r + (r * percent) / 100));
-    g = Math.max(0, Math.min(255, g + (g * percent) / 100));
-    b = Math.max(0, Math.min(255, b + (b * percent) / 100));
-
-    return `#${Math.round(r).toString(16).padStart(2, "0")}${Math.round(g)
-      .toString(16)
-      .padStart(2, "0")}${Math.round(b).toString(16).padStart(2, "0")}`;
-  };
-
-  // Function to determine if a color is dark
-  const isColorDark = (color: string): boolean => {
-    const hex = color.replace("#", "");
-    const r = Number.parseInt(hex.substring(0, 2), 16) || 0;
-    const g = Number.parseInt(hex.substring(2, 4), 16) || 0;
-    const b = Number.parseInt(hex.substring(4, 6), 16) || 0;
-
-    const brightness = Math.sqrt(
-      0.299 * (r * r) + 0.587 * (g * g) + 0.114 * (b * b),
-    );
-    return brightness < 128;
   };
 
   // Function to generate a random theme name
@@ -178,7 +145,16 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
         description: t("themeUpdatedDesc").replace("{name}", customTheme.name),
       });
     } else {
-      addCustomTheme(customTheme);
+      // Only announce success when the theme was really added
+      const added = addCustomTheme(customTheme);
+      if (!added) {
+        toast({
+          title: t("error"),
+          description: t("themeNameExists"),
+          variant: "destructive",
+        });
+        return;
+      }
       toast({
         title: t("themeCreated"),
         description: t("themeCreatedDesc").replace("{name}", customTheme.name),
@@ -214,6 +190,7 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
         customTheme={customTheme}
         setCustomTheme={setCustomTheme}
         isEditingTheme={isEditingTheme}
+        existingNames={themePresets.map((p: any) => p.name)}
         onCancel={() => {
           setIsCreatingTheme(false);
           setIsEditingTheme(false);
@@ -233,8 +210,10 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
   return (
     <>
       <div className="mb-4 relative">
-        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute left-2 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Input
+          type="search"
+          aria-label={t("searchThemes")}
           placeholder={t("searchThemes")}
           value={searchQuery}
           onChange={onSearchChange}
@@ -246,7 +225,7 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
           onClick={startCreatingTheme}
           className="absolute right-[2px] top-[2px] flex items-center gap-1"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           {t("createTheme")}
         </Button>
       </div>
@@ -258,8 +237,13 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
         </TabsList>
 
         <TabsContent value="all" className="mt-2">
-          <ScrollArea className="h-[350px] pr-4">
-            <div className="grid grid-cols-1 gap-3 p-1">
+          <div className="max-h-[40dvh] overflow-y-auto p-1 pr-2">
+            {filteredPresets.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                {t("noResults")}
+              </p>
+            ) : (
+            <div className="grid grid-cols-1 gap-3">
               {filteredPresets.map((preset: any) => (
                 <ThemeButton
                   key={preset.name}
@@ -282,14 +266,15 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
                 />
               ))}
             </div>
-          </ScrollArea>
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="favorites" className="mt-2">
-          <ScrollArea className="h-[350px] pr-4">
+          <div className="max-h-[40dvh] overflow-y-auto p-1 pr-2">
             {favoritePresets.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40 text-center">
-                <Star className="h-10 w-10 text-muted-foreground mb-2" />
+                <Star className="h-10 w-10 text-muted-foreground mb-2" aria-hidden="true" />
                 <p className="text-muted-foreground">{t("noFavorites")}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {t("noFavoritesDesc")}
@@ -320,7 +305,7 @@ export function ThemeTab({ searchQuery, onSearchChange }: ThemeTabProps) {
                 ))}
               </div>
             )}
-          </ScrollArea>
+          </div>
         </TabsContent>
       </Tabs>
 

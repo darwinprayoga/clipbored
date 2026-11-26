@@ -14,88 +14,104 @@ import {
 import { Download, Smartphone, Laptop, Info } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useLanguage } from "@/contexts/language-context";
-import { useStorage } from "@/contexts/storage-context";
-import { PWAInstallElement } from "@khmyznikov/pwa-install";
-import PWAInstall from "@khmyznikov/pwa-install/react-legacy";
+import type { PWAInstallElement } from "@khmyznikov/pwa-install";
+
+const isStandalone = (): boolean =>
+  window.matchMedia?.("(display-mode: standalone)").matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+const isIos = (): boolean =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  // iPadOS reports itself as a Mac with touch support
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 export function PwaDrawer() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [installAvailable, setInstallAvailable] = useState(false);
+  const [showIosSteps, setShowIosSteps] = useState(false);
+  const [standalone, setStandalone] = useState(true); // hidden until we know
   const { t } = useLanguage();
-  const { getItem, setItem, isStorageReady } = useStorage();
+  const pwaInstallRef = useRef<PWAInstallElement | null>(null);
 
-  // Load drawer state from storage when ready
   useEffect(() => {
-    const loadDrawerState = async () => {
-      if (!isStorageReady) return;
+    if (isStandalone()) return; // already installed: no button, no library
+    setStandalone(false);
 
-      try {
-        const savedState = await getItem("pwaDrawerOpen");
-        if (savedState) {
-          setIsDrawerOpen(savedState);
-        }
-      } catch (error) {
-        console.error("Error loading drawer state:", error);
-      }
+    const ios = isIos();
+    setShowIosSteps(ios);
+
+    let cancelled = false;
+    let element: PWAInstallElement | null = null;
+    const onAvailable = () => {
+      if (element) setInstallAvailable(Boolean(element.isInstallAvailable));
     };
 
-    loadDrawerState();
-  }, [isStorageReady, getItem]);
+    // The install library is heavy: load it lazily, only when it can be useful
+    import("@khmyznikov/pwa-install")
+      .then(() => {
+        if (cancelled) return;
+        element = document.createElement("pwa-install") as PWAInstallElement;
+        element.setAttribute("name", "Clipbored");
+        element.setAttribute("icon", "/logo.svg");
+        element.addEventListener("pwa-install-available-event", onAvailable);
+        document.body.appendChild(element);
+        pwaInstallRef.current = element;
+        onAvailable();
+      })
+      .catch((error) => console.error("Failed to load PWA install:", error));
 
-  // Save drawer state to storage when it changes
-  useEffect(() => {
-    if (isStorageReady) {
-      setItem("pwaDrawerOpen", isDrawerOpen);
-    }
-  }, [isDrawerOpen, isStorageReady, setItem]);
+    return () => {
+      cancelled = true;
+      element?.removeEventListener("pwa-install-available-event", onAvailable);
+      element?.remove();
+      pwaInstallRef.current = null;
+    };
+  }, []);
 
-  // pwa config
-  const pwaInstallRef = useRef<PWAInstallElement>(null);
+  const showTrigger = !standalone && (installAvailable || showIosSteps);
 
   return (
     <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
-      <PWAInstall
-        ref={pwaInstallRef}
-        name={"Clipbored"}
-        icon={"/logo.svg"}
-        onPwaInstallAvailableEvent={(event: any) => console.log(event)}
-      ></PWAInstall>
-
-      {pwaInstallRef.current?.isInstallAvailable && (
+      {showTrigger && (
         <DrawerTrigger asChild>
-          <button className="p-2 rounded-full bg-muted hover:bg-muted/80 transition-colors">
-            <Download className="h-5 w-5 text-primary" />
+          <button
+            type="button"
+            aria-label={t("installApp")}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-muted hover:bg-muted/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
+          >
+            <Download className="h-5 w-5 text-primary" aria-hidden="true" />
           </button>
         </DrawerTrigger>
       )}
 
       <DrawerContent>
-        <div className="mx-auto w-full max-w-sm">
+        <div className="mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col">
           <DrawerHeader>
             <DrawerTitle>{t("installApp")}</DrawerTitle>
             <DrawerDescription>{t("installDesc")}</DrawerDescription>
           </DrawerHeader>
 
-          <div className="p-4 pb-0">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-0">
             <div className="flex flex-col gap-4">
               <div className="flex items-start gap-4 rounded-lg border p-4">
-                <Smartphone className="h-6 w-6 text-primary mt-1" />
+                <Smartphone className="h-6 w-6 text-primary mt-1" aria-hidden="true" />
                 <div>
                   <h4 className="text-sm font-semibold">
                     {t("installMobile")}
                   </h4>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {t("mobileSteps")}
+                  <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">
+                    {showIosSteps ? t("iosInstallSteps") : t("mobileSteps")}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-4 rounded-lg border p-4">
-                <Laptop className="h-6 w-6 text-primary mt-1" />
+                <Laptop className="h-6 w-6 text-primary mt-1" aria-hidden="true" />
                 <div>
                   <h4 className="text-sm font-semibold">
                     {t("installDesktop")}
                   </h4>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">
                     {t("desktopSteps")}
                   </p>
                 </div>
@@ -103,7 +119,7 @@ export function PwaDrawer() {
 
               <div className="rounded-lg bg-muted p-4">
                 <div className="flex items-center gap-2">
-                  <Info className="h-4 w-4 text-muted-foreground" />
+                  <Info className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   <p className="text-xs text-muted-foreground">
                     {t("installInfo")}
                   </p>
@@ -113,16 +129,16 @@ export function PwaDrawer() {
           </div>
 
           <DrawerFooter className="mt-4">
-            {/* {isInstallable && ( */}
-            <Button
-              onClick={() => {
-                pwaInstallRef.current?.showDialog(true);
-                setIsDrawerOpen(false);
-              }}
-            >
-              {t("tryInstall")}
-            </Button>
-            {/* )} */}
+            {installAvailable && (
+              <Button
+                onClick={() => {
+                  pwaInstallRef.current?.showDialog(true);
+                  setIsDrawerOpen(false);
+                }}
+              >
+                {t("tryInstall")}
+              </Button>
+            )}
             <DrawerClose asChild>
               <Button variant="outline">{t("maybeLater")}</Button>
             </DrawerClose>

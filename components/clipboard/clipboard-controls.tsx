@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { History } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/components/ui/use-toast"
+import { copyImage, copyText } from "@/utils/clipboard-utils"
 
 interface ClipboardControlsProps {
   currentText: string
@@ -27,81 +28,31 @@ export function ClipboardControls({
   const { t } = useLanguage()
   const { toast } = useToast()
 
-  const handleCopyOrPaste = () => {
-    if (currentText || currentImage) {
-      // Copy functionality
-      if (currentText) {
-        navigator.clipboard
-          .writeText(currentText)
-          .then(() => {
-            toast({
-              title: t("copiedToClipboard"),
-              description: t("textCopiedSuccess"),
-              duration: 2000,
-            })
-          })
-          .catch((err) => {
-            console.error("Failed to copy text: ", err)
-            toast({
-              title: t("copyFailed"),
-              description: t("copyFailedDesc"),
-              variant: "destructive",
-            })
-          })
-      } else if (currentImage) {
-        // For images, we need to create a temporary canvas to get the image data
-        const img = new Image()
-        img.crossOrigin = "anonymous"
-        img.onload = () => {
-          const canvas = document.createElement("canvas")
-          canvas.width = img.width
-          canvas.height = img.height
-          const ctx = canvas.getContext("2d")
-          if (ctx) {
-            ctx.drawImage(img, 0, 0)
-            canvas.toBlob((blob) => {
-              if (blob) {
-                // Create a ClipboardItem and write to clipboard
-                const item = new ClipboardItem({ "image/png": blob })
-                navigator.clipboard
-                  .write([item])
-                  .then(() => {
-                    toast({
-                      title: t("imageCopied"),
-                      description: t("imageCopiedSuccess"),
-                      duration: 2000,
-                    })
-                  })
-                  .catch((err) => {
-                    console.error("Failed to copy image: ", err)
-                    toast({
-                      title: t("copyFailed"),
-                      description: t("copyFailedDesc"),
-                      variant: "destructive",
-                    })
-                  })
-              }
-            })
-          }
-        }
-        img.onerror = () => {
-          toast({
-            title: t("copyFailed"),
-            description: t("copyFailedDesc"),
-            variant: "destructive",
-          })
-        }
-        img.src = currentImage
-      }
+  const notify = (ok: boolean, okTitle: string, okDesc: string) => {
+    if (ok) {
+      toast({ title: okTitle, description: okDesc, duration: 2000 })
     } else {
-      // Original paste functionality
+      toast({
+        title: t("copyFailed"),
+        description: t("copyFailedDesc"),
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleCopyOrPaste = () => {
+    if (currentImage) {
+      // Must start synchronously inside the click for Safari/iOS
+      void copyImage(currentImage).then((ok) =>
+        notify(ok, t("imageCopied"), t("imageCopiedSuccess")),
+      )
+    } else if (currentText) {
+      void copyText(currentText).then((ok) =>
+        notify(ok, t("copiedToClipboard"), t("textCopiedSuccess")),
+      )
+    } else {
       onPaste()
-      // Focus the textarea after pasting
-      setTimeout(() => {
-        if (textareaRef.current) {
-          textareaRef.current.focus()
-        }
-      }, 100)
+      setTimeout(() => textareaRef.current?.focus(), 100)
     }
   }
 

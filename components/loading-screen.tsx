@@ -1,38 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/language-context";
 
-interface LoadingScreenProps {
-  onLoadingComplete?: () => void;
-}
-
-export function LoadingScreen({ onLoadingComplete }: LoadingScreenProps) {
-  const [progress, setProgress] = useState(0);
+// Shown only while the app is genuinely not ready (no artificial delay).
+export function LoadingScreen() {
   const { t } = useLanguage();
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setProgress((prevProgress) => {
-        if (prevProgress >= 100) {
-          clearInterval(interval);
-          if (onLoadingComplete) {
-            setTimeout(() => {
-              onLoadingComplete();
-            }, 200); // Small delay after reaching 100%
-          }
-          return 100;
-        }
-        return prevProgress + 10;
-      });
-    }, 100); // Update every 100ms to complete in ~1 second
-
-    return () => clearInterval(interval);
-  }, [onLoadingComplete]);
-
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--app-background)]">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--app-background)]"
+    >
       <div className="flex flex-col items-center space-y-6">
         {/* Clipbored Logo */}
         <div className="relative">
@@ -47,12 +27,12 @@ export function LoadingScreen({ onLoadingComplete }: LoadingScreenProps) {
           </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="w-48 h-1 bg-muted overflow-hidden rounded-full">
-          <div
-            className="h-full bg-primary transition-all duration-300 ease-out"
-            style={{ width: `${progress}%` }}
-          ></div>
+        {/* Indeterminate progress bar */}
+        <div
+          className="w-48 h-1 bg-muted overflow-hidden rounded-full"
+          aria-hidden="true"
+        >
+          <div className="h-full w-1/3 bg-primary rounded-full animate-indeterminate" />
         </div>
 
         {/* Loading text */}

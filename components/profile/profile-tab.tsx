@@ -2,7 +2,8 @@
 
 import type React from "react";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,8 +11,9 @@ import { Label } from "@/components/ui/label";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/language-context";
 import type { ProfileTabProps } from "./types";
-import { cloudUtils } from "@/utils/storage-utils";
+import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
+import { PremiumSection } from "@/components/premium/premium-section";
 
 export const sanitizedUsername = (e: string) => {
   // 1. Force lowercase
@@ -25,17 +27,28 @@ export const sanitizedUsername = (e: string) => {
   return sanitizedValue;
 };
 
+/** True when no other user has this username. Uses the rpc, falls back to a query. */
+export async function isUsernameAvailable(
+  name: string,
+  uid?: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("username_available", { name });
+  if (!error && typeof data === "boolean") return data;
+  const res = await supabase.from("users").select("uid").eq("username", name);
+  if (res.error) throw res.error;
+  return !res.data?.some((row: any) => row.uid !== uid);
+}
+
 export function ProfileTab({
   user,
   updateProfile,
   handleGoogleLogin,
-  togglePremium,
   usernameError,
   setUsernameError,
 }: ProfileTabProps) {
   const { t } = useLanguage();
   const [username, setUsername] = useState(user.username);
-  const { thisUser } = useAuth();
+  const { thisUser, hasPremium } = useAuth();
 
   // Username validation
   const validateUsername = (value: string) => {
@@ -55,32 +68,37 @@ export function ProfileTab({
     return true;
   };
 
-  const checkUsernameAvailability = async (value: string) => {
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestRef = useRef(0);
+
+  const checkUsernameAvailability = (value: string) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!validateUsername(value)) return;
 
-    try {
-      const result = await cloudUtils.query("userProfile", {
-        username: value,
-      });
-
-      const isTaken =
-        result[0]?.username == value && result[0]?.uid != thisUser?.id;
-
-      if (isTaken) {
-        setUsernameError(t("usernameAlreadyTaken"));
-      } else {
-        setUsernameError(null);
+    const requestId = ++requestRef.current;
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const available = await isUsernameAvailable(value, thisUser?.id);
+        if (requestId !== requestRef.current) return; // stale
+        setUsernameError(available ? null : t("usernameAlreadyTaken"));
+      } catch (error) {
+        if (requestId !== requestRef.current) return;
+        console.error("Error checking username availability:", error);
+        setUsernameError(t("usernameCheckFailed"));
       }
-    } catch (error) {
-      console.error("Error checking username availability:", error);
-      setUsernameError(t("usernameCheckFailed"));
-    }
+    }, 300);
   };
+
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    },
+    [],
+  );
 
   const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = sanitizedUsername(e.target.value);
     setUsername(value);
-    validateUsername(value);
     checkUsernameAvailability(value);
   };
 
@@ -93,7 +111,6 @@ export function ProfileTab({
   // Update local state when user prop changes\
   useEffect(() => {
     setUsername(user.username);
-    validateUsername(user.username);
     checkUsernameAvailability(user.username);
   }, [user.username]);
 
@@ -150,23 +167,18 @@ export function ProfileTab({
                 disabled
               />
             </div>
-            <div className="flex items-center justify-between mt-2">
-              <div>
+            {hasPremium ? (
+              <div className="mt-2">
                 <h4 className="text-sm font-medium">{t("premiumStatus")}</h4>
                 <p className="text-xs text-muted-foreground">
-                  {user.hasPremium
-                    ? t("activeSubscription")
-                    : t("noActiveSubscription")}
+                  {t("activeSubscription")}
                 </p>
               </div>
-              <Button
-                variant={user.hasPremium ? "outline" : "default"}
-                size="sm"
-                onClick={togglePremium}
-              >
-                {user.hasPremium ? t("cancelPremium") : t("upgradeToPremium")}
-              </Button>
-            </div>
+            ) : (
+              <div className="mt-2">
+                <PremiumSection />
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -179,7 +191,14 @@ export function ProfileTab({
             {t("continueWith")}
           </Button>
           <p className="text-sm text-muted-foreground text-center mt-4">
-            {t("termsDesc")}
+            {t("termsAgreePrefix")}{" "}
+            <Link href="/terms" className="underline">
+              {t("termsLink")}
+            </Link>{" "}
+            {t("andWord")}{" "}
+            <Link href="/privacy" className="underline">
+              {t("privacyLink")}
+            </Link>
           </p>
         </div>
       )}

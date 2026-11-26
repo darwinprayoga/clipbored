@@ -8,6 +8,7 @@ import {
   useState,
   useRef,
   useMemo,
+  useCallback,
 } from "react";
 import { useActivity } from "./activity-context";
 import { useStorage } from "@/contexts/storage-context";
@@ -42,6 +43,59 @@ interface LoadConfig {
   isSetting: boolean;
 }
 
+// Weights requested per family (requesting a weight a family lacks makes Google return 400)
+const FONT_WEIGHTS: Record<string, string> = {
+  Roboto: "400;500;700",
+  "Open Sans": "400;600;700",
+  Lato: "400;700",
+  "Source Sans Pro": "400;600;700",
+  Ubuntu: "400;500;700",
+  Merriweather: "400;700",
+  Nunito: "400;600;700",
+};
+const DEFAULT_WEIGHTS = "400;500;600;700";
+
+const fontLinkId = (name: string) =>
+  `gfont-${name.replace(/\s+/g, "-").toLowerCase()}`;
+
+/**
+ * Injects one Google Fonts stylesheet (display=swap) for a family, deduped by id.
+ * `preview` links are tracked so they can be removed when the preview list unmounts.
+ */
+export function loadFont(
+  family: Pick<FontFamily, "name"> | string,
+  options: { preview?: boolean } = {},
+): void {
+  if (typeof document === "undefined") return;
+  const name = typeof family === "string" ? family : family.name;
+  const id = fontLinkId(name);
+  const existing = document.getElementById(id);
+  if (existing) {
+    // A real selection promotes a preview link so it is never cleaned up
+    if (!options.preview) existing.removeAttribute("data-preview");
+    return;
+  }
+  const weights = FONT_WEIGHTS[name] ?? DEFAULT_WEIGHTS;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(
+    name,
+  ).replace(/%20/g, "+")}:wght@${weights}&display=swap`;
+  if (options.preview) link.setAttribute("data-preview", "1");
+  document.head.appendChild(link);
+}
+
+/** Loads fonts for previews; the returned cleanup removes preview-only links. */
+export function loadFontPreviews(fonts: FontFamily[]): () => void {
+  fonts.forEach((f) => loadFont(f, { preview: true }));
+  return () => {
+    document
+      .querySelectorAll('link[id^="gfont-"][data-preview]')
+      .forEach((el) => el.remove());
+  };
+}
+
 const FontContext = createContext<FontContextType | undefined>(undefined);
 
 export function FontProvider({ children }: { children: React.ReactNode }) {
@@ -52,6 +106,7 @@ export function FontProvider({ children }: { children: React.ReactNode }) {
   const { getItem, setItem, isStorageReady } = useStorage();
   const { thisUser, isCloud } = useAuth();
   const fontSizeRef = useRef<number | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
   const keySourceMap: Record<LoadKey, LoadConfig> = {
     appFont: { source: "settings", isSetting: true },
@@ -65,10 +120,6 @@ export function FontProvider({ children }: { children: React.ReactNode }) {
       if (thisUser && isCloud) {
         const [data] = await Promise.all([cloudUtils.get(source, thisUser.id)]);
         const value = data?.[0]?.[key];
-        if (value !== undefined) setter(value);
-      } else {
-        if (!isStorageReady) return;
-        const value = await getItem(key);
         if (value !== undefined) setter(value);
       }
     } catch (error) {
@@ -98,30 +149,29 @@ export function FontProvider({ children }: { children: React.ReactNode }) {
   };
 
   const initialLoaders: Record<LoadKey, (val: any) => void> = {
-    appFont: (val) => setCurrentFont(val ?? availableFonts[0]),
-    favoriteFont: (val) => setFavorites(val ?? []),
+    appFont: (val) => {
+      const known = availableFonts.find((f) => f.name === val?.name);
+      setCurrentFont(known ?? availableFonts[0]);
+    },
+    favoriteFont: (val) => setFavorites(Array.isArray(val) ? val : []),
   };
 
+  // Local copy first (instant, also the cache for cloud users)
   useEffect(() => {
-    Object.entries(initialLoaders).forEach(([key, setter]) => {
-      genericLoad(key as LoadKey, setter);
-    });
-  }, [isStorageReady, getItem, thisUser, isCloud]);
+    if (!isStorageReady) return;
+    let cancelled = false;
 
-  useEffect(() => {
-    const loadPreferencesFromStorage = async () => {
-      if (!isStorageReady) return;
-
+    (async () => {
       try {
-        const [savedFavorites, savedFontSize] = await Promise.all([
+        const [savedFont, savedFavorites, savedFontSize] = await Promise.all([
+          getItem("appFont"),
           getItem("favoriteFonts"),
           getItem("appFontSize"),
         ]);
+        if (cancelled) return;
 
-        if (Array.isArray(savedFavorites)) {
-          setFavorites(savedFavorites);
-        }
-
+        if (savedFont) initialLoaders.appFont(savedFont);
+        if (Array.isArray(savedFavorites)) setFavorites(savedFavorites);
         if (
           savedFontSize &&
           typeof savedFontSize.name === "string" &&
@@ -131,45 +181,44 @@ export function FontProvider({ children }: { children: React.ReactNode }) {
           setCurrentFontSize(savedFontSize);
         }
       } catch (error) {
-        console.error("⚠️ Error loading font preferences:", error);
+        console.error("Error loading font preferences:", error);
+      } finally {
+        if (!cancelled) setHydrated(true);
       }
-    };
+    })();
 
-    loadPreferencesFromStorage();
+    return () => {
+      cancelled = true;
+    };
   }, [isStorageReady, getItem]);
 
+  // Cloud copy overrides local once the user is known
   useEffect(() => {
-    if (!isStorageReady) return;
+    if (!(thisUser && isCloud)) return;
+    Object.entries(initialLoaders).forEach(([key, setter]) => {
+      genericLoad(key as LoadKey, setter);
+    });
+  }, [thisUser, isCloud]);
+
+  // Apply + persist the font (waits for hydration so the default is never loaded needlessly)
+  useEffect(() => {
+    if (!isStorageReady || !hydrated) return;
 
     try {
       document.documentElement.style.setProperty(
         "--font-family",
         currentFont.value,
       );
-
-      const styleId = "dynamic-font-style";
-      let styleEl = document.getElementById(styleId) as HTMLStyleElement;
-
-      if (!styleEl) {
-        styleEl = document.createElement("style");
-        styleEl.id = styleId;
-        document.head.appendChild(styleEl);
-      }
-
-      styleEl.textContent = `
-        * {
-          font-family: ${currentFont.value} !important;
-        }
-      `;
-
+      loadFont(currentFont);
       setItem("appFont", currentFont);
     } catch (error) {
-      console.error("⚠️ Error saving font preference:", error);
+      console.error("Error applying font preference:", error);
     }
-  }, [currentFont, isStorageReady, setItem]);
+  }, [currentFont, isStorageReady, hydrated, setItem]);
 
   useEffect(() => {
-    if (!isStorageReady || fontSizeRef.current === fontSize.size) return;
+    if (!isStorageReady || !hydrated || fontSizeRef.current === fontSize.size)
+      return;
 
     try {
       fontSizeRef.current = fontSize.size;
@@ -181,19 +230,20 @@ export function FontProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error("⚠️ Error saving font size preference:", error);
     }
-  }, [fontSize, isStorageReady, setItem]);
+  }, [fontSize, isStorageReady, hydrated, setItem]);
 
   useEffect(() => {
-    if (!isStorageReady) return;
+    if (!isStorageReady || !hydrated) return;
 
     try {
       setItem("favoriteFonts", favorites);
     } catch (error) {
       console.error("⚠️ Error saving font favorites:", error);
     }
-  }, [favorites, isStorageReady, setItem]);
+  }, [favorites, isStorageReady, hydrated, setItem]);
 
   const setFont = (font: FontFamily) => {
+    loadFont(font);
     setCurrentFont(font);
     genericUpdate("appFont", font, setCurrentFont);
     recordActivity("font_changed", { fontName: font.name });

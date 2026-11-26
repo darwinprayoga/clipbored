@@ -27,8 +27,25 @@ const isColorDark = (hex: string): boolean => {
   return brightness < 128;
 };
 
+// WCAG relative luminance of a #rrggbb colour
+const relativeLuminance = (hex: string): number => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = (parseInt(hex.slice(i, i + 2), 16) || 0) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+// Pick black or white, whichever has the higher contrast on `hex`
+const readableOn = (hex: string): "#000000" | "#ffffff" =>
+  relativeLuminance(hex) > 0.179 ? "#000000" : "#ffffff";
+
 const applyCssVars = (theme: ThemePreset) => {
+  const onMain = readableOn(theme.main);
   const vars = {
+    // "H S L" triplet consumed by tailwind's hsl(var(--primary-foreground))
+    "--primary-foreground": onMain === "#000000" ? "0 0% 0%" : "0 0% 100%",
+    "--app-primary-foreground": onMain,
     "--main-color": theme.main,
     "--main-color-hover": theme.mainHover,
     "--app-background": theme.background,
@@ -42,6 +59,14 @@ const applyCssVars = (theme: ThemePreset) => {
   Object.entries(vars).forEach(([key, val]) => {
     document.documentElement.style.setProperty(key, val);
   });
+
+  // Snapshot for the pre-paint script in layout.tsx, so the next launch starts
+  // in the chosen theme instead of flashing the default one.
+  try {
+    localStorage.setItem("themeVars", JSON.stringify(vars));
+  } catch {
+    /* storage unavailable: the flash is cosmetic only */
+  }
 };
 
 // ---------- Types ----------
@@ -54,7 +79,7 @@ interface ThemeContextType {
   themePresets: ThemePreset[];
   favoriteTheme: (name: string) => void;
   favorites: string[];
-  addCustomTheme: (theme: ThemePreset) => void;
+  addCustomTheme: (theme: ThemePreset) => boolean;
   updateCustomTheme: (theme: ThemePreset) => void;
   deleteCustomTheme: (name: string) => void;
   isCustomTheme: (name: string) => boolean;
@@ -134,7 +159,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     Object.entries({
-      currentTheme: (v: any) => setCurrentThemeState(v ?? builtInThemes[0]),
+      currentTheme: (v: any) =>
+        setCurrentThemeState(
+          // Built-in themes always come from the current palette (saved copies may be stale)
+          builtInThemes.find((b) => b.name === v?.name) ?? v ?? builtInThemes[0],
+        ),
       customTheme: (v: any) => setCustomThemes(v ?? []),
       favoriteTheme: (v: any) => setFavorites(v ?? []),
     }).forEach(([key, setter]) => loadFromStorage(key as LoadKey, setter));
@@ -144,7 +173,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (!isStorageReady) return;
 
     applyCssVars(currentTheme);
-    setItem("currentTheme", currentTheme);
 
     const newMode = isColorDark(currentTheme.background) ? "dark" : "light";
     if (previousThemeRef.current !== newMode) {
@@ -153,10 +181,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setTimeout(() => setTheme(newMode), 0);
     }
   }, [currentTheme, isStorageReady, setItem, setTheme]);
-
-  useEffect(() => {
-    if (isStorageReady) setItem("customThemes", customThemes);
-  }, [customThemes, isStorageReady, setItem]);
 
   const setCurrentTheme = useCallback(
     (theme: ThemePreset) =>
@@ -180,42 +204,37 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addCustomTheme = useCallback(
-    (theme: ThemePreset) => {
-      setCustomThemes((prev) => {
-        const exists = prev.find((t) => t.name === theme.name);
-        if (exists) return prev; // Skip if name already exists
-        const updated = [...prev, theme];
-        updateStorage("customTheme", updated, setCustomThemes);
-        setCurrentTheme(theme); // Auto set theme
-        return updated;
-      });
+    (theme: ThemePreset): boolean => {
+      const name = theme.name.trim();
+      const taken = allThemes.some(
+        (t) => t.name.trim().toLowerCase() === name.toLowerCase(),
+      );
+      if (!name || taken) return false;
+      const created = { ...theme, name };
+      updateStorage("customTheme", [...customThemes, created], setCustomThemes);
+      setCurrentTheme(created); // Auto set theme
+      return true;
     },
-    [updateStorage, setCurrentTheme],
+    [allThemes, customThemes, thisUser, isCloud, isStorageReady, setCurrentTheme],
   );
 
   const updateCustomTheme = useCallback(
     (theme: ThemePreset) => {
-      setCustomThemes((prev) => {
-        const updated = prev.map((t) =>
-          t.name === theme.name ? { ...t, ...theme } : t,
-        );
-        updateStorage("customTheme", updated, setCustomThemes);
-        setCurrentTheme(theme); // Auto set theme
-        return updated;
-      });
+      const updated = customThemes.map((t) =>
+        t.name === theme.name ? { ...t, ...theme } : t,
+      );
+      updateStorage("customTheme", updated, setCustomThemes);
+      setCurrentTheme(theme); // Auto set theme
     },
-    [updateStorage, setCurrentTheme],
+    [customThemes, thisUser, isCloud, isStorageReady, setCurrentTheme],
   );
 
   const deleteCustomTheme = useCallback(
     (name: string) => {
-      setCustomThemes((prev) => {
-        const updated = prev.filter((t) => t.name !== name);
-        updateStorage("customTheme", updated, setCustomThemes);
-        return updated;
-      });
+      const updated = customThemes.filter((t) => t.name !== name);
+      updateStorage("customTheme", updated, setCustomThemes);
     },
-    [updateStorage],
+    [customThemes, thisUser, isCloud, isStorageReady],
   );
 
   return (

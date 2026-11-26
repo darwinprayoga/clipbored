@@ -42,7 +42,8 @@
     --app-border: #e5e7eb;
     --app-card: #f9fafb;
     --app-accent: #3b82f6;
-    --font-family: "Inter", sans-serif;
+    --app-primary-foreground: #ffffff;
+    --font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-size-base: 16px;
   }
 
@@ -94,24 +95,7 @@
     font-size: 1rem;
   }
 
-  /* Apply font family to all text elements */
-  p,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  span,
-  div,
-  button,
-  input,
-  textarea,
-  select,
-  a,
-  label,
-  li {
-    font-family: var(--font-family);
-  }
+  /* All text inherits --font-family from body (see body.font-custom below). */
 
   /* Font size scale */
   h1 {
@@ -162,8 +146,14 @@
   background-color: var(--main-color);
 }
 
-.hover\:bg-primary:hover {
+.hover\:bg-primary:hover,
+.hover\:bg-primary\/90:hover {
   background-color: var(--main-color-hover);
+}
+
+/* Text on primary surfaces: black or white computed per theme (WCAG >= 4.5:1) */
+.text-primary-foreground {
+  color: var(--app-primary-foreground, hsl(var(--primary-foreground)));
 }
 
 .border-primary {
@@ -198,23 +188,32 @@
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
 }
 
-.font-custom * {
-  font-family: var(--font-family) !important;
+/* The app font follows --font-family (set by FontProvider). Inline font-family
+   styles (e.g. font previews) still win because they are not !important. */
+body.font-custom {
+  font-family: var(--font-family);
 }
 
-/* Add this new class for font previews */
-.font-preview {
-  font-family: inherit !important;
+/* Indeterminate loading bar */
+@keyframes indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
 }
 
-/* Override the font-family for each font preview */
-[style*="font-family"] {
-  font-family: inherit !important;
+.animate-indeterminate {
+  animation: indeterminate 1.2s ease-in-out infinite;
 }
 
-/* This ensures inline styles with !important take precedence */
-[style*="!important"] {
-  font-family: inherit !important;
+@media (prefers-reduced-motion: reduce) {
+  .animate-indeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
 }
 
 /* Mobile-specific fixes for todo list */

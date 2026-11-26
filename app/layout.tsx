@@ -1,6 +1,6 @@
 import type React from "react";
 import "@/app/globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { ThemeProvider } from "@/contexts/theme-context";
@@ -13,25 +13,37 @@ import { AuthProvider } from "@/contexts/auth-context";
 import { CleanupHash } from "@/components/cleanup-hash";
 import { AutoRegister } from "@/components/auto-register";
 import { Analytics } from "@vercel/analytics/next";
+import { SwRegister } from "@/components/sw-register";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], display: "swap" });
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clipbored.prayoga.io";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Clipbored | Your daily hand",
   description: "Clipboard and To-do in one App",
   manifest: "/manifest.json",
   generator: "prayoga.io",
+  applicationName: "Clipbored",
+  appleWebApp: { capable: true, title: "Clipbored", statusBarStyle: "default" },
+  icons: { icon: "/icon-192x192.png", apple: "/icon-192x192.png" },
   openGraph: {
     title: "Clipbored | Your daily hand",
     description: "Clipboard and To-do in one App",
-    images: [
-      {
-        url: "/opengraph-image.png",
-        width: 1200,
-        height: 350,
-      },
-    ],
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 350 }],
   },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default function RootLayout({
@@ -42,18 +54,20 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Open+Sans:wght@400;600;700&family=Montserrat:wght@400;500;600;700&family=Lato:wght@400;700&family=Poppins:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Ubuntu:wght@400;500;700&family=Playfair+Display:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Nunito:wght@400;600;700&display=swap"
-          rel="stylesheet"
+        {/* Apply the saved theme before first paint (no flash of the default look) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{var v=JSON.parse(localStorage.getItem("themeVars")||"null");if(v){var s=document.documentElement.style;for(var k in v){s.setProperty(k,v[k])}}}catch(e){}',
+          }}
         />
-        <meta property="og:image" content="/opengraph-image.png" />
-        <meta name="twitter:card" content="summary_large_image" />
       </head>
       <body
         className={`${inter.className} font-custom`}
         suppressHydrationWarning
       >
         <Analytics />
+        <SwRegister />
         <NextThemesProvider
           attribute="class"
           defaultTheme="system"

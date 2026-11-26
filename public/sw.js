@@ -1,1 +1,87 @@
-if(!self.define){let e,s={};const n=(n,a)=>(n=new URL(n+".js",a).href,s[n]||new Promise((s=>{if("document"in self){const e=document.createElement("script");e.src=n,e.onload=s,document.head.appendChild(e)}else e=n,importScripts(n),s()})).then((()=>{let e=s[n];if(!e)throw new Error(`Module ${n} didn’t register its module`);return e})));self.define=(a,c)=>{const t=e||("document"in self?document.currentScript.src:"")||location.href;if(s[t])return;let i={};const r=e=>n(e,t),d={module:{uri:t},exports:i,require:r};s[t]=Promise.all(a.map((e=>d[e]||r(e)))).then((e=>(c(...e),i)))}}define(["./workbox-4754cb34"],(function(e){"use strict";importScripts(),self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"/_next/app-build-manifest.json",revision:"72947e5cc851df952094e3bd9378e929"},{url:"/_next/static/1UH0SF8njp7T1w8uat6vd/_buildManifest.js",revision:"de32d44bea5fa8fb811f289e83d32581"},{url:"/_next/static/1UH0SF8njp7T1w8uat6vd/_ssgManifest.js",revision:"b6652df95db52feb4daf4eca35380933"},{url:"/_next/static/chunks/147.d74afff2c4c6d97d.js",revision:"d74afff2c4c6d97d"},{url:"/_next/static/chunks/167-deee96a43fbdf392.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/294.e72d2554be082393.js",revision:"e72d2554be082393"},{url:"/_next/static/chunks/296-f10b69feec004bd8.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/363.a1c2c67cc2d792ee.js",revision:"a1c2c67cc2d792ee"},{url:"/_next/static/chunks/4bd1b696-e24f5bafe14513ad.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/572-8b335471edc1c8ce.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/684-d57feb4efc7bf9e3.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/732.828c1220ba79ccd6.js",revision:"828c1220ba79ccd6"},{url:"/_next/static/chunks/845-a291563e7ac4021a.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/999.bd10323db6043e5d.js",revision:"bd10323db6043e5d"},{url:"/_next/static/chunks/app/_not-found/page-701f4c43b62b32d7.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/app/auth/callback/route-021282b0c41a38ad.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/app/error-1e832792b7cbece6.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/app/layout-bb8b7bd08599a312.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/app/page-04400616c18946af.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/framework-f593a28cde54158e.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/main-6d869889be293119.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/main-app-19cef80fc05bba8b.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/pages/_app-da15c11dea942c36.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/pages/_error-cc3f077a18ea1793.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/chunks/polyfills-42372ed130431b0a.js",revision:"846118c33b2c0e922d7b3a7676f81f6f"},{url:"/_next/static/chunks/webpack-b78a0fed7ae432f2.js",revision:"1UH0SF8njp7T1w8uat6vd"},{url:"/_next/static/css/095b297b9d42c74b.css",revision:"095b297b9d42c74b"},{url:"/_next/static/media/26a46d62cd723877-s.woff2",revision:"befd9c0fdfa3d8a645d5f95717ed6420"},{url:"/_next/static/media/55c55f0601d81cf3-s.woff2",revision:"43828e14271c77b87e3ed582dbff9f74"},{url:"/_next/static/media/581909926a08bbc8-s.woff2",revision:"f0b86e7c24f455280b8df606b89af891"},{url:"/_next/static/media/8e9860b6e62d6359-s.woff2",revision:"01ba6c2a184b8cba08b0d57167664d75"},{url:"/_next/static/media/97e0cb1ae144a2a9-s.woff2",revision:"e360c61c5bd8d90639fd4503c829c2dc"},{url:"/_next/static/media/df0a9ae256c0569c-s.woff2",revision:"d54db44de5ccb18886ece2fda72bdfe0"},{url:"/_next/static/media/e4af272ccee01ff0-s.p.woff2",revision:"65850a373e258f1c897a2b3d75eb74de"},{url:"/google.svg",revision:"298f7bc5d1d3775faf6bc0ed29931845"},{url:"/icon-192x192.png",revision:"142860bd4168d2bb9d599f0ed3854e69"},{url:"/icon-256x256.png",revision:"f1503ac9e9778770d17677a5ce0854fe"},{url:"/icon-384x384.png",revision:"c20c03358b17007c8b23725d886684cb"},{url:"/icon-512x512.png",revision:"2e265ababfe7aa4c45af67a235548c5e"},{url:"/logo.svg",revision:"ea83727b56021928df072f248831f7dd"},{url:"/manifest.json",revision:"be973b63e3f057438b0b34fb3fe291b2"},{url:"/maskable-192.png",revision:"fbe743891ff1a78393c7ca160e36a427"},{url:"/maskable-512.png",revision:"59123e87b83bc60b09905b276e028f43"},{url:"/opengraph-image.png",revision:"3ead61101c7d6dcf3c38ce38556f55cc"},{url:"/prayoga-io.svg",revision:"52b98ec448ab0a69ae3740a721661f73"},{url:"/ss1.png",revision:"d9a81b69b40144a0e8d68c54b4d9a98c"},{url:"/ss2.png",revision:"f0e7f1c10c52046cfa73ecdcfc1ef978"},{url:"/ss3.png",revision:"ef1d1135dcc5f22c9e7ad9ae7aee7678"}],{ignoreURLParametersMatching:[]}),e.cleanupOutdatedCaches(),e.registerRoute("/",new e.NetworkFirst({cacheName:"start-url",plugins:[{cacheWillUpdate:async({request:e,response:s,event:n,state:a})=>s&&"opaqueredirect"===s.type?new Response(s.body,{status:200,statusText:"OK",headers:s.headers}):s}]}),"GET"),e.registerRoute(/^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,new e.CacheFirst({cacheName:"google-fonts-webfonts",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:31536e3})]}),"GET"),e.registerRoute(/^https:\/\/fonts\.(?:googleapis)\.com\/.*/i,new e.StaleWhileRevalidate({cacheName:"google-fonts-stylesheets",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:604800})]}),"GET"),e.registerRoute(/\.(?:eot|otf|ttc|ttf|woff|woff2|font.css)$/i,new e.StaleWhileRevalidate({cacheName:"static-font-assets",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:604800})]}),"GET"),e.registerRoute(/\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i,new e.StaleWhileRevalidate({cacheName:"static-image-assets",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\/_next\/image\?url=.+$/i,new e.StaleWhileRevalidate({cacheName:"next-image",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:mp3|wav|ogg)$/i,new e.CacheFirst({cacheName:"static-audio-assets",plugins:[new e.RangeRequestsPlugin,new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:mp4)$/i,new e.CacheFirst({cacheName:"static-video-assets",plugins:[new e.RangeRequestsPlugin,new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:js)$/i,new e.StaleWhileRevalidate({cacheName:"static-js-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:css|less)$/i,new e.StaleWhileRevalidate({cacheName:"static-style-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\/_next\/data\/.+\/.+\.json$/i,new e.StaleWhileRevalidate({cacheName:"next-data",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:json|xml|csv)$/i,new e.NetworkFirst({cacheName:"static-data-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute((({url:e})=>{if(!(self.origin===e.origin))return!1;const s=e.pathname;return!s.startsWith("/api/auth/")&&!!s.startsWith("/api/")}),new e.NetworkFirst({cacheName:"apis",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:16,maxAgeSeconds:86400})]}),"GET"),e.registerRoute((({url:e})=>{if(!(self.origin===e.origin))return!1;return!e.pathname.startsWith("/api/")}),new e.NetworkFirst({cacheName:"others",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute((({url:e})=>!(self.origin===e.origin)),new e.NetworkFirst({cacheName:"cross-origin",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:3600})]}),"GET")}));
+/* Clipbored service worker (hand-written, no build step).
+ * - Static assets (hashed /_next/static, icons, fonts): cache-first.
+ * - Page navigations: network-first with a short timeout, falling back to the
+ *   last cached copy, so the app still opens offline after one online visit.
+ * - Everything cross-origin (Supabase, auth, analytics) is NOT touched. */
+const VERSION = "v2";
+const STATIC_CACHE = `clipbored-static-${VERSION}`;
+const PAGE_CACHE = `clipbored-pages-${VERSION}`;
+const SHELL = ["/", "/manifest.json", "/logo.svg", "/icon-192x192.png"];
+const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(PAGE_CACHE)
+      .then((cache) => Promise.allSettled(SHELL.map((url) => cache.add(url))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== STATIC_CACHE && k !== PAGE_CACHE)
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+const cacheFirst = async (request) => {
+  const cache = await caches.open(STATIC_CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response.ok || response.type === "opaque") {
+    cache.put(request, response.clone());
+  }
+  return response;
+};
+
+const networkFirstPage = async (request) => {
+  const cache = await caches.open(PAGE_CACHE);
+  try {
+    const response = await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 4000)),
+    ]);
+    if (response.ok) cache.put(request, response.clone());
+    return response;
+  } catch {
+    return (
+      (await cache.match(request)) ||
+      (await cache.match("/")) ||
+      new Response("Offline", { status: 503, statusText: "Offline" })
+    );
+  }
+};
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+
+  if (FONT_HOSTS.includes(url.hostname)) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+  if (url.origin !== self.location.origin) return; // Supabase, analytics, ...
+  if (url.pathname.startsWith("/auth") || url.pathname.startsWith("/api")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirstPage(request));
+    return;
+  }
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    /\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$/.test(url.pathname)
+  ) {
+    event.respondWith(cacheFirst(request));
+  }
+});

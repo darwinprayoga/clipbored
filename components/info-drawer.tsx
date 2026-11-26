@@ -13,8 +13,6 @@ import { ExternalLink, Globe, Rocket } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/language-context";
-import { useEffect } from "react";
-import { useStorage } from "@/contexts/storage-context";
 
 interface InfoDrawerProps {
   open: boolean;
@@ -23,39 +21,16 @@ interface InfoDrawerProps {
 
 export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
   const { t } = useLanguage();
-  const { getItem, setItem, isStorageReady } = useStorage();
-
-  // Load drawer state from storage on mount
-  useEffect(() => {
-    const loadDrawerState = async () => {
-      if (isStorageReady) {
-        const savedDrawerState = await getItem("infoDrawerOpen");
-        if (savedDrawerState !== null) {
-          onOpenChange(savedDrawerState);
-        }
-      }
-    };
-    loadDrawerState();
-  }, [onOpenChange, getItem, isStorageReady]);
-
-  // Save drawer state to storage when it changes
-  useEffect(() => {
-    if (!isStorageReady) return;
-    setItem("infoDrawerOpen", open);
-  }, [open, setItem, isStorageReady]);
-
-  const whatsappMessage = encodeURIComponent(
-    "Hello PRAYOGA.io team, I'm interested in the Clipbored project and would like to discuss investment opportunities. Here are my details:\n\nName: \nCompany: \nEmail: \nInvestment Interest: \n\nLooking forward to your response!",
-  );
+  // Open state is owned by the parent and intentionally never persisted.
+  const whatsappMessage = encodeURIComponent(t("investmentMessage"));
 
   const whatsappLink = `https://api.whatsapp.com/send?phone=628978600340&text=${whatsappMessage}`;
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent>
-        <div className="mx-auto w-full max-w-md">
-          <Link href="https://www.clipbo.red">
-            <DrawerHeader>
+        <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
+          <DrawerHeader>
               <DrawerTitle className="flex justify-between items-start">
                 <div className="flex gap-2 items-center">
                   <Image
@@ -72,18 +47,24 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                   </div>
                 </div>
 
-                <Button variant="outline" className="w-max">
-                  <Globe className="h-4 w-4 mr-1" />
-                  WWW
+                <Button asChild variant="outline" className="w-max">
+                  <Link
+                    href="https://www.clipbo.red"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={t("visitWebsite")}
+                  >
+                    <Globe className="h-4 w-4 mr-1" aria-hidden="true" />
+                    WWW
+                  </Link>
                 </Button>
               </DrawerTitle>
               <DrawerDescription className="w-max">
                 {t("appInfoDescription")}
               </DrawerDescription>
-            </DrawerHeader>
-          </Link>
+          </DrawerHeader>
 
-          <div className="p-4 pb-0">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-0">
             <div className="space-y-6">
               {/* Developer Information */}
               <div className="rounded-lg border p-4">
@@ -101,7 +82,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                     height={20}
                     className="logo-image"
                   />
-                  <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                  <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 </Link>
                 <p className="text-sm text-muted-foreground mt-2">
                   {t("developmentDetails")}
@@ -124,6 +105,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                   >
                     <div className="flex items-center gap-2">
                       <svg
+                        aria-hidden="true"
                         width="22"
                         height="17"
                         viewBox="0 0 22 17"
@@ -138,7 +120,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
 
                       <span className="font-medium">{t("reportBugs")}</span>
                     </div>
-                    <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                    <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   </Link>
 
                   <Link
@@ -149,6 +131,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                   >
                     <div className="flex items-center gap-2">
                       <svg
+                        aria-hidden="true"
                         xmlns="http://www.w3.org/2000/svg"
                         width="20.99"
                         height="20.99"
@@ -162,7 +145,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                         {t("investmentInquiries")}
                       </span>
                     </div>
-                    <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                    <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -181,7 +164,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                   rel="noopener noreferrer"
                 >
                   <Button variant="outline" className="w-full">
-                    <Rocket className="h-4 w-4 mr-2" />
+                    <Rocket className="h-4 w-4 mr-2" aria-hidden="true" />
                     {t("getToKnowUs")}
                   </Button>
                 </Link>

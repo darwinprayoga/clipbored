@@ -2,7 +2,14 @@
 
 import type React from "react";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useStorage } from "@/contexts/storage-context";
 
 // Define activity types
@@ -43,22 +50,42 @@ const ActivityContext = createContext<ActivityContextState | undefined>(
   undefined,
 );
 
+const MAX_ACTIVITIES = 50;
+const MAX_DETAIL_STRING = 200;
+
+// Truncate long strings in details so persisted payloads stay small
+const sanitizeDetails = (
+  details?: ActivityRecord["details"],
+): ActivityRecord["details"] | undefined => {
+  if (!details) return details;
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(details)) {
+    out[k] =
+      typeof v === "string" && v.length > MAX_DETAIL_STRING
+        ? v.slice(0, MAX_DETAIL_STRING)
+        : v;
+  }
+  return out;
+};
+
+const sameDetails = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
 export function ActivityProvider({ children }: { children: React.ReactNode }) {
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const { getItem, setItem, isStorageReady } = useStorage();
+  // Only persist after a real change (not on initial load / re-renders)
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     if (!isStorageReady) return;
 
+    let cancelled = false;
     const loadActivitiesFromStorage = async () => {
       try {
         const savedActivities = await getItem("userActivities");
-        if (savedActivities) {
-          try {
-            setActivities(savedActivities);
-          } catch (error) {
-            console.error("Failed to parse activities:", error);
-          }
+        if (!cancelled && Array.isArray(savedActivities)) {
+          setActivities(savedActivities.slice(0, MAX_ACTIVITIES));
         }
       } catch (error) {
         console.error("Failed to load activities from storage:", error);
@@ -66,67 +93,63 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
     };
 
     loadActivitiesFromStorage();
+    return () => {
+      cancelled = true;
+    };
   }, [isStorageReady, getItem]);
 
-  // Save activities to storage when they change
+  // Save activities to storage only when they were actually changed
   useEffect(() => {
-    if (!isStorageReady) return;
+    if (!isStorageReady || !dirtyRef.current) return;
+    dirtyRef.current = false;
 
     try {
-      setItem("userActivities", activities);
+      setItem("userActivities", activities.slice(0, MAX_ACTIVITIES));
     } catch (error) {
       console.error("Failed to save activities to storage:", error);
     }
   }, [activities, isStorageReady, setItem]);
 
   // Record a new activity
-  const recordActivity = (
-    type: ActivityType,
-    details?: ActivityRecord["details"],
-  ) => {
-    // Only record specific activities as requested
-    if (
-      type === "clipboard_cleared" ||
-      type === "font_changed" ||
-      type === "font_size_changed" ||
-      type === "theme_changed" ||
-      type === "language_changed" ||
-      type === "settings_opened" ||
-      type === "tab_selected" ||
-      type === "share_access" ||
-      type === "shared_users" ||
-      type === "search_performed"
-    ) {
-      // Check if this is a duplicate of the most recent activity
-      const mostRecent = activities[0];
-      if (
-        mostRecent &&
-        mostRecent.type === type &&
-        mostRecent.details === details
-      ) {
-        // Skip recording duplicate activities
-        return;
-      }
+  const recordActivity = useCallback(
+    (type: ActivityType, details?: ActivityRecord["details"]) => {
+      const clean = sanitizeDetails(details);
 
-      const newActivity: ActivityRecord = {
-        type,
-        timestamp: Date.now(),
-        details,
-      };
+      setActivities((prev) => {
+        // Skip duplicates of the most recent activity (details compared by value)
+        const mostRecent = prev[0];
+        if (
+          mostRecent &&
+          mostRecent.type === type &&
+          sameDetails(mostRecent.details, clean)
+        ) {
+          return prev;
+        }
 
-      setActivities((prev) => [newActivity, ...prev].slice(0, 100)); // Keep last 100 activities
-    }
-  };
+        dirtyRef.current = true;
+        const newActivity: ActivityRecord = {
+          type,
+          timestamp: Date.now(),
+          details: clean,
+        };
+        return [newActivity, ...prev].slice(0, MAX_ACTIVITIES);
+      });
+    },
+    [],
+  );
 
   // Get the most recent activity of a specific type
-  const getLastActivity = (type: ActivityType): ActivityRecord | undefined => {
-    return activities.find((activity) => activity.type === type);
-  };
+  const getLastActivity = useCallback(
+    (type: ActivityType): ActivityRecord | undefined =>
+      activities.find((activity) => activity.type === type),
+    [activities],
+  );
 
   // Clear all activities
-  const clearActivities = () => {
+  const clearActivities = useCallback(() => {
+    dirtyRef.current = true;
     setActivities([]);
-  };
+  }, []);
 
   return (
     <ActivityContext.Provider
