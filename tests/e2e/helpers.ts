@@ -25,11 +25,22 @@ export function trackConsoleErrors(page: Page) {
 
 export async function openApp(page: Page, path = "/") {
   await page.goto(path);
-  await expect(page.getByRole("tab", { name: /clipboard/i })).toBeVisible();
+  await expect(appReady(page)).toBeVisible();
 }
 
+/** Phones show one tool at a time behind bottom tabs; wide screens show both side by side. */
 export const todoTab = (page: Page) => page.getByRole("tab", { name: /to-do/i });
 export const clipboardTab = (page: Page) => page.getByRole("tab", { name: /clipboard/i });
+export const isSplitView = async (page: Page) => (await page.getByTestId("split-view").count()) > 0;
+/** Present in both layouts once the app has loaded. */
+export const appReady = (page: Page) => page.getByRole("button", { name: /about clipbored/i });
+
+export async function showTodo(page: Page) {
+  if (!(await isSplitView(page))) await todoTab(page).click();
+}
+export async function showClipboard(page: Page) {
+  if (!(await isSplitView(page))) await clipboardTab(page).click();
+}
 
 /** Read a key the way the app stores it (plain JSON or legacy URI-encoded). */
 export async function readKey(page: Page, key: string) {

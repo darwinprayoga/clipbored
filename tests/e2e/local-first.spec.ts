@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clipboardTab, openApp, readKey, todoTab, trackConsoleErrors } from "./helpers";
+import { appReady, isSplitView, openApp, readKey, showTodo, todoTab, trackConsoleErrors } from "./helpers";
 
 test.describe("clipboard", () => {
   test("text survives reload and a cleared clipboard stays cleared", async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe("todo", () => {
   test("Enter adds tasks, form stays open, and tasks persist", async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await openApp(page);
-    await todoTab(page).click();
+    await showTodo(page);
 
     await page.getByRole("button", { name: /add task/i }).click();
     const input = page.getByPlaceholder(/enter task name/i);
@@ -86,7 +86,7 @@ test.describe("todo", () => {
     await input.press("Enter");
 
     await page.reload();
-    await todoTab(page).click();
+    await showTodo(page);
     await expect(page.getByText("write tests")).toBeVisible();
     await expect(page.getByText("ship it")).toBeVisible();
     expect(errors).toEqual([]);
@@ -94,7 +94,7 @@ test.describe("todo", () => {
 
   test("complete, archive completed, restore, delete with undo", async ({ page }) => {
     await openApp(page);
-    await todoTab(page).click();
+    await showTodo(page);
     await page.getByRole("button", { name: /add task/i }).click();
     const input = page.getByPlaceholder(/enter task name/i);
     await input.fill("temp task");
@@ -117,7 +117,7 @@ test.describe("todo", () => {
 
   test("deadline dialog starts at a sane date and the deadline can be removed", async ({ page }) => {
     await openApp(page);
-    await todoTab(page).click();
+    await showTodo(page);
     await page.getByRole("button", { name: /add task/i }).click();
     const input = page.getByPlaceholder(/enter task name/i);
     await input.fill("deadline task");
@@ -143,7 +143,7 @@ test.describe("todo", () => {
     await openApp(page);
     await page.evaluate(() => localStorage.setItem("todos", "[]"));
     await page.reload();
-    await todoTab(page).click();
+    await showTodo(page);
     await expect(page.getByRole("row")).toHaveCount(1); // header only
   });
 });
@@ -212,13 +212,14 @@ test.describe("shell", () => {
     await page.getByRole("button", { name: /^settings$/i }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.reload();
-    await expect(clipboardTab(page)).toBeVisible();
+    await expect(appReady(page)).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("last tab is restored", async ({ page }) => {
     await openApp(page);
-    await todoTab(page).click();
+    test.skip(await isSplitView(page), "wide screens show both tools at once");
+    await showTodo(page);
     await page.reload();
     await expect(page.getByRole("tab", { name: /to-do/i })).toHaveAttribute("data-state", "active");
   });

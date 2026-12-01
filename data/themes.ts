@@ -9,7 +9,15 @@ export type ThemePreset = {
   card: string;
   accent: string;
   isCustom?: boolean;
+  /** Optional look beyond colours: shapes, borders, shadows, type (see globals.css). */
+  style?: ThemeStyle;
 };
+
+/**
+ * retro: 90s handheld-console RPG (pixel type, dialog-box borders, hard shadows)
+ * cards: raised "trading card" panes with hard offset shadows, tilt and foil sheen
+ */
+export type ThemeStyle = "retro" | "cards";
 
 export const builtInThemes: ThemePreset[] = [
   {
@@ -24,7 +32,7 @@ export const builtInThemes: ThemePreset[] = [
     accent: "#4b5563",
   },
   {
-    name: "prayoga.io",
+    name: "prionation.io",
     background: "#181818",
     main: "#7375f2",
     mainHover: "#8486f4",
@@ -33,6 +41,90 @@ export const builtInThemes: ThemePreset[] = [
     border: "#333333",
     card: "#1f1f1f",
     accent: "#7375f2",
+  },
+  {
+    // Original 4-shade handheld LCD palette
+    name: "pocket rpg",
+    background: "#9bbc0f",
+    main: "#0f380f",
+    mainHover: "#306230",
+    text: "#0f380f",
+    subtext: "#143d14",
+    border: "#0f380f",
+    card: "#8bac0f",
+    accent: "#306230",
+    style: "retro",
+  },
+  {
+    // Colour-handheld era: white dialog boxes, ink outlines, red cursor
+    name: "pocket color",
+    background: "#f8f0d8",
+    main: "#c83028",
+    mainHover: "#a02018",
+    text: "#181820",
+    subtext: "#484858",
+    border: "#181820",
+    card: "#ffffff",
+    accent: "#2850d8",
+    style: "retro",
+  },
+  {
+    name: "night arcade",
+    background: "#10101c",
+    main: "#f8d030",
+    mainHover: "#ffe066",
+    text: "#f8f8f8",
+    subtext: "#a8a8c0",
+    border: "#f8f8f8",
+    card: "#1c1c30",
+    accent: "#58c8f8",
+    style: "retro",
+  },
+  {
+    name: "holo cards",
+    background: "#16132b",
+    main: "#ffcc00",
+    mainHover: "#ffd83d",
+    text: "#f4f1ff",
+    subtext: "#b3aed6",
+    border: "#f4f1ff",
+    card: "#221d44",
+    accent: "#ff5fa2",
+    style: "cards",
+  },
+  {
+    name: "paper cards",
+    background: "#fdf6e3",
+    main: "#c4321a",
+    mainHover: "#a32713",
+    text: "#1a1a1a",
+    subtext: "#55504a",
+    border: "#1a1a1a",
+    card: "#ffffff",
+    accent: "#2f6bff",
+    style: "cards",
+  },
+  {
+    name: "blurple night",
+    background: "#313338",
+    main: "#949cf7",
+    mainHover: "#a9b0f9",
+    text: "#f2f3f5",
+    subtext: "#b5bac1",
+    border: "#45474e",
+    card: "#2b2d31",
+    accent: "#5865f2",
+  },
+  {
+    name: "workspace",
+    background: "#ffffff",
+    main: "#0b6bcb",
+    mainHover: "#0a5cad",
+    text: "#37352f",
+    subtext: "#6b6a66",
+    border: "#e9e9e7",
+    card: "#f7f6f3",
+    accent: "#0b6bcb",
   },
   {
     name: "stealth",

@@ -353,7 +353,7 @@ export default function Todo() {
   }, [isAdding]);
 
   return (
-    <div className="flex flex-col border rounded-lg min-h-[400px] todo-container">
+    <div className="pane flex flex-col border rounded-lg min-h-[400px] lg:min-h-[calc(100dvh-12rem)] todo-container">
       <div className="p-2 border-b flex items-center gap-2">
         <Tabs
           defaultValue="active"

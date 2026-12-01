@@ -53,6 +53,10 @@ export function PwaDrawer() {
         element = document.createElement("pwa-install") as PWAInstallElement;
         element.setAttribute("name", "Clipbored");
         element.setAttribute("icon", "/logo.svg");
+        // Never pop up on its own: it would cover the bottom tabs. The header
+        // install button opens it on request.
+        element.setAttribute("manual-chrome", "true");
+        element.setAttribute("manual-apple", "true");
         element.addEventListener("pwa-install-available-event", onAvailable);
         document.body.appendChild(element);
         pwaInstallRef.current = element;
@@ -77,7 +81,7 @@ export function PwaDrawer() {
           <button
             type="button"
             aria-label={t("installApp")}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-muted hover:bg-muted/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
           >
             <Download className="h-5 w-5 text-primary" aria-hidden="true" />
           </button>

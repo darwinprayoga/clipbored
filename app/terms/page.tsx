@@ -9,13 +9,13 @@ export default function TermsPage() {
         &larr; Back to Clipbored
       </Link>
       <h1 className="text-2xl font-semibold">Terms</h1>
-      <p>Last updated: November 2026. By using Clipbored you agree to these terms.</p>
+      <p>Last updated: December 2026. By using Clipbored you agree to these terms.</p>
 
       <h2 className="text-lg font-medium pt-2">The service</h2>
       <p>
-        Clipbored is a clipboard and to-do app. It is provided as is, without warranties, and
-        is currently in beta, so features may change and bugs are possible. Cloud sync is
-        free during the beta and may become paid later; we will tell you before that happens.
+        Clipbored is a clipboard and to-do app made by PRIONATION.io. It is provided as is,
+        without warranties; features may change over time. The app is free to use on your
+        device. Cloud sync is part of Premium, a paid plan.
       </p>
 
       <h2 className="text-lg font-medium pt-2">Your content</h2>

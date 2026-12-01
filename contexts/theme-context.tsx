@@ -60,9 +60,15 @@ const applyCssVars = (theme: ThemePreset) => {
     document.documentElement.style.setProperty(key, val);
   });
 
+  // Themes can also carry a look (shapes, borders, type), styled in globals.css
+  if (theme.style) document.documentElement.dataset.themeStyle = theme.style;
+  else delete document.documentElement.dataset.themeStyle;
+
   // Snapshot for the pre-paint script in layout.tsx, so the next launch starts
   // in the chosen theme instead of flashing the default one.
   try {
+    if (theme.style) localStorage.setItem("themeStyle", theme.style);
+    else localStorage.removeItem("themeStyle");
     localStorage.setItem("themeVars", JSON.stringify(vars));
   } catch {
     /* storage unavailable: the flash is cosmetic only */
@@ -86,6 +92,10 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+
+// Built-in themes that were renamed; saved selections and favorites still use the old name.
+const RENAMED_THEMES: Record<string, string> = { "prayoga.io": "prionation.io" };
+const renamedTheme = (name: string): string => RENAMED_THEMES[name] ?? name;
 
 const keySourceMap: Record<
   LoadKey,
@@ -162,10 +172,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       currentTheme: (v: any) =>
         setCurrentThemeState(
           // Built-in themes always come from the current palette (saved copies may be stale)
-          builtInThemes.find((b) => b.name === v?.name) ?? v ?? builtInThemes[0],
+          builtInThemes.find((b) => b.name === renamedTheme(v?.name)) ??
+            v ??
+            builtInThemes[0],
         ),
       customTheme: (v: any) => setCustomThemes(v ?? []),
-      favoriteTheme: (v: any) => setFavorites(v ?? []),
+      favoriteTheme: (v: any) =>
+        setFavorites(Array.isArray(v) ? v.map(renamedTheme) : []),
     }).forEach(([key, setter]) => loadFromStorage(key as LoadKey, setter));
   }, [isStorageReady, getItem, thisUser, isCloud]);
 

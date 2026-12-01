@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser } from "@playwright/test";
-import { openApp, readKey, todoTab } from "./helpers";
+import { appReady, isSplitView, openApp, readKey, showClipboard, showTodo, todoTab } from "./helpers";
 import { installMockSupabase, makeUser, MockDb, type MockUser } from "./mock-supabase";
 
 async function premiumPage(browser: Browser, db: MockDb, user: MockUser) {
@@ -13,7 +13,7 @@ async function premiumPage(browser: Browser, db: MockDb, user: MockUser) {
 
 const addTodo = async (page: import("@playwright/test").Page, text: string) => {
   // (a toast can overlay the tab bar on a phone, so only click when needed)
-  if ((await todoTab(page).getAttribute("data-state")) !== "active") await todoTab(page).click();
+  if (!(await isSplitView(page)) && (await todoTab(page).getAttribute("data-state")) !== "active") await showTodo(page);
   const input = page.getByPlaceholder(/enter task name/i);
   const addBtn = page.getByRole("button", { name: /^add task$/i });
   await expect(input.or(addBtn).first()).toBeVisible();
@@ -36,8 +36,8 @@ test.describe("offline", () => {
 
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole("tab", { name: /clipboard/i })).toBeVisible();
-    await todoTab(page).click();
+    await expect(appReady(page)).toBeVisible();
+    await showTodo(page);
     await expect(page.getByText("written before going offline")).toBeVisible();
     await context.setOffline(false);
   });
@@ -51,7 +51,7 @@ test.describe("cloud sync (premium)", () => {
 
     const a = await premiumPage(browser, db, zed);
     await a.page.goto("/");
-    await expect(a.page.getByRole("tab", { name: /clipboard/i })).toBeVisible();
+    await expect(appReady(a.page)).toBeVisible();
     await addTodo(a.page, "synced task one");
     await expect.poll(() => db.tables.todos.map((t) => t.text)).toContain("synced task one");
     expect(db.tables.todos[0].uid).toBe(zed.id);
@@ -59,7 +59,7 @@ test.describe("cloud sync (premium)", () => {
     // second device sees it
     const b = await premiumPage(browser, db, zed);
     await b.page.goto("/");
-    await todoTab(b.page).click();
+    await showTodo(b.page);
     await expect(b.page.getByText("synced task one")).toBeVisible();
 
     // offline: the edit stays on the device and is queued, then flushed when back online
@@ -97,7 +97,7 @@ test.describe("cloud sync (premium)", () => {
 
     db.offline = true;
     await a.page.reload();
-    await todoTab(a.page).click();
+    await showTodo(a.page);
     await expect(a.page.getByText("keep me")).toBeVisible();
     expect((await readKey(a.page, "todos"))?.some((t: any) => t.text === "keep me")).toBe(true);
     await a.context.close();
@@ -113,7 +113,7 @@ test.describe("cloud sync (premium)", () => {
     // simulate deletion on another device, then a fresh sync on reload
     db.tables.todos.splice(0, db.tables.todos.length, ...db.tables.todos.filter((t) => t.text !== "doomed task"));
     await a.page.reload();
-    await todoTab(a.page).click();
+    await showTodo(a.page);
     await expect(a.page.getByText("doomed task")).toHaveCount(0);
     expect(db.tables.todos.map((t) => t.text)).not.toContain("doomed task");
     await a.context.close();
@@ -180,10 +180,10 @@ test.describe("backup", () => {
     await chooser.setFiles(file);
     await expect(page.getByText(/import(ed)? (done|complete|successful)|imported/i).first()).toBeVisible();
     await page.waitForLoadState("load");
-    await expect(page.getByRole("tab", { name: /clipboard/i })).toBeVisible();
-    await page.getByRole("tab", { name: /clipboard/i }).click();
+    await expect(appReady(page)).toBeVisible();
+    await showClipboard(page);
     await expect(page.getByRole("textbox", { name: /clipboard/i })).toHaveValue("backup me");
-    await todoTab(page).click();
+    await showTodo(page);
     await expect(page.getByText("backup task")).toBeVisible();
   });
 
@@ -220,7 +220,7 @@ test.describe("accessibility", () => {
   test("main screen has no serious violations", async ({ page }) => {
     await openApp(page);
     await scan(page, "clipboard");
-    await todoTab(page).click();
+    await showTodo(page);
     await scan(page, "todo");
   });
 

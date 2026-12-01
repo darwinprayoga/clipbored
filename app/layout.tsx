@@ -1,7 +1,7 @@
 import type React from "react";
 import "@/app/globals.css";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Pixelify_Sans, Press_Start_2P } from "next/font/google";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { ThemeProvider } from "@/contexts/theme-context";
 import { LanguageProvider } from "@/contexts/language-context";
@@ -16,24 +16,70 @@ import { Analytics } from "@vercel/analytics/next";
 import { SwRegister } from "@/components/sw-register";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
+// Only downloaded when a retro theme is active (the @font-face is lazy)
+const pixelBody = Pixelify_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-pixel",
+});
+const pixelTitle = Press_Start_2P({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
+  variable: "--font-pixel-title",
+});
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clipbored.prayoga.io";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clip.prionation.io";
+
+const siteTitle = "Clipbored | Your daily hand";
+const siteDescription =
+  "Clipboard and to-do in one app. Keep what you copy and what you need to do in one place, on every device.";
+const ogImage = {
+  url: "/opengraph-image.jpg",
+  width: 1200,
+  height: 628,
+  alt: "Clipbored: clipboard and to-do in one app",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Clipbored | Your daily hand",
-  description: "Clipboard and To-do in one App",
+  title: siteTitle,
+  description: siteDescription,
   manifest: "/manifest.json",
-  generator: "prayoga.io",
   applicationName: "Clipbored",
+  keywords: [
+    "clipboard",
+    "clipboard manager",
+    "clipboard history",
+    "to-do list",
+    "todo app",
+    "notes",
+    "PWA",
+    "Clipbored",
+    "PRIONATION.io",
+  ],
+  authors: [{ name: "PRIONATION.io", url: "https://www.prionation.io" }],
+  creator: "PRIONATION.io",
+  publisher: "PRIONATION.io",
+  alternates: { canonical: "/" },
   appleWebApp: { capable: true, title: "Clipbored", statusBarStyle: "default" },
   icons: { icon: "/icon-192x192.png", apple: "/icon-192x192.png" },
   openGraph: {
-    title: "Clipbored | Your daily hand",
-    description: "Clipboard and To-do in one App",
-    images: [{ url: "/opengraph-image.png", width: 1200, height: 350 }],
+    type: "website",
+    url: "/",
+    siteName: "Clipbored",
+    title: siteTitle,
+    description: siteDescription,
+    images: [ogImage],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+    images: [ogImage.url],
+  },
 };
 
 export const viewport: Viewport = {
@@ -52,13 +98,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${pixelBody.variable} ${pixelTitle.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Apply the saved theme before first paint (no flash of the default look) */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var v=JSON.parse(localStorage.getItem("themeVars")||"null");if(v){var s=document.documentElement.style;for(var k in v){s.setProperty(k,v[k])}}}catch(e){}',
+              'try{var v=JSON.parse(localStorage.getItem("themeVars")||"null");if(v){var s=document.documentElement.style;for(var k in v){s.setProperty(k,v[k])}}var y=localStorage.getItem("themeStyle");if(y==="retro"||y==="cards"){document.documentElement.setAttribute("data-theme-style",y)}}catch(e){}',
           }}
         />
       </head>

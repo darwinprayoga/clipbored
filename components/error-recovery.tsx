@@ -40,10 +40,6 @@ export function ErrorRecovery({ error, reset }: ErrorRecoveryProps) {
     location.reload();
   };
 
-  const issue = encodeURIComponent(
-    `Error: ${error.message}\nDigest: ${error.digest ?? "N/A"}`,
-  );
-
   return (
     <div className="p-6 text-center max-w-md mx-auto">
       <h2 className="text-2xl font-bold text-red-600 mb-2">Something went wrong</h2>
@@ -85,22 +81,17 @@ export function ErrorRecovery({ error, reset }: ErrorRecoveryProps) {
         )}
       </div>
 
-      <div className="flex justify-center gap-3 flex-wrap text-sm">
+      <div className="text-sm">
+        {error.digest ? (
+          <p className="mb-2 opacity-60">Reference: {error.digest}</p>
+        ) : null}
         <a
-          href="https://discord.com/invite/nRzwh5vQTf"
+          href="https://www.prionation.io"
           target="_blank"
           rel="noopener noreferrer"
           className="underline"
         >
-          Report via Discord
-        </a>
-        <a
-          href={`https://api.whatsapp.com/send?phone=628978600340&text=${issue}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          Report via WhatsApp
+          Contact PRIONATION.io
         </a>
       </div>
     </div>

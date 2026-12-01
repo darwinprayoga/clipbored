@@ -31,6 +31,7 @@ export const APP_KEYS = [
   "settingsDrawerOpen",
   "shareDrawerOpen",
   "themeMode",
+  "themeStyle",
   "themeVars",
   "todoActiveTab",
   "todoIsAdding",

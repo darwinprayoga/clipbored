@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openApp, readKey, todoTab } from "./helpers";
+import { openApp, readKey, showTodo, todoTab } from "./helpers";
 
 test.describe("history pinning", () => {
   test("pinned items stay on top and survive trimming and reload", async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe("deadline reminders", () => {
       localStorage.setItem("hasSeeded", JSON.stringify({ clipboard: true, todos: true }));
     });
     await openApp(page);
-    await todoTab(page).click();
+    await showTodo(page);
     await page.getByTestId("reminders-toggle").click();
     await expect(page.getByText("Due soon").first()).toBeVisible();
     await expect(page.getByText("call the bank").first()).toBeVisible();
@@ -60,7 +60,7 @@ test.describe("deadline reminders", () => {
 
     // not announced again after a reload
     await page.reload();
-    await todoTab(page).click();
+    await showTodo(page);
     await page.waitForTimeout(1500);
     await expect(page.getByText("Due soon")).toHaveCount(0);
   });
@@ -74,7 +74,7 @@ test.describe("robustness", () => {
       localStorage.setItem("hasSeeded", JSON.stringify({ clipboard: true, todos: true }));
     });
     await openApp(page);
-    await todoTab(page).click();
+    await showTodo(page);
     await expect(page.getByText("survivor")).toBeVisible();
     await expect(page.getByRole("alert").filter({ hasText: /problem/i })).toHaveCount(0);
   });

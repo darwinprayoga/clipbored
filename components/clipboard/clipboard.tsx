@@ -490,7 +490,7 @@ export default function Clipboard(_props: ClipboardProps) {
     <>
       <div
         ref={containerRef}
-        className="flex flex-col border rounded-lg overflow-hidden min-h-[400px]"
+        className="pane flex flex-col border rounded-lg overflow-hidden min-h-[400px] lg:min-h-[calc(100dvh-12rem)]"
         onClick={() => {
           if (!currentText && !currentImage) {
             setIsEditMode(true);

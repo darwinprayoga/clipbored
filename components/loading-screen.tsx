@@ -15,17 +15,12 @@ export function LoadingScreen() {
     >
       <div className="flex flex-col items-center space-y-6">
         {/* Clipbored Logo */}
-        <div className="relative">
-          <Image
-            src="/logo.svg"
-            alt="Clipbored Logo"
-            width={200}
-            height={48.8}
-          />
-          <div className="absolute -top-1 -right-12 flex items-center justify-center px-2 py-0.5 rounded-full border border-primary bg-primary/10">
-            <span className="text-xs font-semibold text-primary">BETA</span>
-          </div>
-        </div>
+        <Image
+          src="/logo.svg"
+          alt="Clipbored Logo"
+          width={200}
+          height={48.8}
+        />
 
         {/* Indeterminate progress bar */}
         <div
@@ -38,13 +33,13 @@ export function LoadingScreen() {
         {/* Loading text */}
         <div className="text-sm text-muted-foreground">{t("loading")}...</div>
 
-        {/* By PRAYOGA.io */}
+        {/* By PRIONATION.io */}
         <div className="flex items-center gap-2 mt-8">
           <span className="text-sm text-muted-foreground">
             {t("poweredBy")}
           </span>
           <div className="flex items-center">
-            <span className="font-medium">PRAYOGA.io</span>
+            <span className="font-medium">PRIONATION.io</span>
           </div>
         </div>
       </div>

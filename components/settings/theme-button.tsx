@@ -9,6 +9,7 @@ interface ThemeButtonProps {
     background: string;
     main: string;
     text?: string;
+    style?: "retro" | "cards";
   };
   isActive: boolean;
   isFavorite: boolean;
@@ -57,6 +58,14 @@ export function ThemeButton({
           {preset.name}
           {isCustom && (
             <span className="ml-2 text-xs opacity-70">({t("custom")})</span>
+          )}
+          {preset.style && (
+            <span
+              className="ml-2 border px-1 py-px align-middle text-[10px] uppercase tracking-wide"
+              style={{ borderColor: preset.main }}
+            >
+              {preset.style === "retro" ? "retro" : "3D"}
+            </span>
           )}
         </span>
       </button>

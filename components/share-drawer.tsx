@@ -57,8 +57,10 @@ export function ShareDrawer() {
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
       <DrawerTrigger asChild>
         <button
+          type="button"
           aria-label={t("shareAppTitle")}
-          className="p-2 rounded-full bg-muted hover:bg-muted/80 transition-colors"
+          title={t("shareAppTitle")}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
         >
           <Link2 className="h-5 w-5 text-primary" />
         </button>
