@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test("app loads, saves locally and survives reload", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("tab", { name: /clipboard/i })).toBeVisible();
+  // wide screens show both tools side by side, so there may be no tabs
+  await expect(page.getByRole("button", { name: /about clipbored/i })).toBeVisible();
   const box = page.getByRole("textbox", { name: /clipboard/i });
   await box.click();
   await box.fill("live smoke test");
