@@ -1,3 +1,5 @@
+import type { MascotName } from "./mascots";
+
 export type ThemePreset = {
   name: string;
   background: string;
@@ -11,13 +13,16 @@ export type ThemePreset = {
   isCustom?: boolean;
   /** Optional look beyond colours: shapes, borders, shadows, type (see globals.css). */
   style?: ThemeStyle;
+  /** Optional animated pixel mascot that roams the window (see data/mascots.ts). */
+  mascot?: MascotName;
 };
 
 /**
  * retro: 90s handheld-console RPG (pixel type, dialog-box borders, hard shadows)
  * cards: raised "trading card" panes with hard offset shadows, tilt and foil sheen
+ * blueprint: the PRIONATION.io look (grid backdrop, corner brackets, pixel labels)
  */
-export type ThemeStyle = "retro" | "cards";
+export type ThemeStyle = "retro" | "cards" | "blueprint";
 
 export const builtInThemes: ThemePreset[] = [
   {
@@ -32,15 +37,17 @@ export const builtInThemes: ThemePreset[] = [
     accent: "#4b5563",
   },
   {
+    // Follows the PRIONATION.io design system (see www.prionation.io)
     name: "prionation.io",
-    background: "#181818",
-    main: "#7375f2",
-    mainHover: "#8486f4",
+    background: "#08090d",
+    main: "#5865f2",
+    mainHover: "#6d79f5",
     text: "#ffffff",
-    subtext: "#999999",
-    border: "#333333",
-    card: "#1f1f1f",
-    accent: "#7375f2",
+    subtext: "#9a9da6",
+    border: "#1f2230",
+    card: "#0d111c",
+    accent: "#5865f2",
+    style: "blueprint",
   },
   {
     // Original 4-shade handheld LCD palette
@@ -103,6 +110,71 @@ export const builtInThemes: ThemePreset[] = [
     card: "#ffffff",
     accent: "#2f6bff",
     style: "cards",
+  },
+  // --- character-inspired themes, each with its own pixel mascot ----------
+  {
+    name: "bubblegum pop",
+    background: "#fff0f7",
+    main: "#c2187a",
+    mainHover: "#a01264",
+    text: "#4a0d2e",
+    subtext: "#8a3a63",
+    border: "#f48cc0",
+    card: "#ffe1ef",
+    accent: "#ff5fb0",
+    style: "cards",
+    mascot: "heart",
+  },
+  {
+    name: "thunder bolt",
+    background: "#fff8d6",
+    main: "#b3261e",
+    mainHover: "#8f1d17",
+    text: "#2b2118",
+    subtext: "#5f4f2f",
+    border: "#2b2118",
+    card: "#ffe98a",
+    accent: "#f5b800",
+    style: "retro",
+    mascot: "spark",
+  },
+  {
+    name: "power up",
+    background: "#14213d",
+    main: "#ff9f1c",
+    mainHover: "#ffb347",
+    text: "#fff7e6",
+    subtext: "#b9c4dd",
+    border: "#ffd60a",
+    card: "#1c2e57",
+    accent: "#ffd60a",
+    style: "cards",
+    mascot: "flame",
+  },
+  {
+    name: "snow palace",
+    background: "#eef7ff",
+    main: "#2468a8",
+    mainHover: "#1d568c",
+    text: "#17324d",
+    subtext: "#4c6a85",
+    border: "#b9d9f2",
+    card: "#ffffff",
+    accent: "#8a6fd1",
+    mascot: "snow",
+  },
+  {
+    name: "city hero",
+    background: "#0f1b3d",
+    main: "#ff5a5a",
+    mainHover: "#ff7b7b",
+    text: "#f4f6ff",
+    subtext: "#aab6dc",
+    border: "#4f8cff",
+    card: "#16275a",
+    accent: "#4f8cff",
+    style: "cards",
+    mascot: "spider",
   },
   {
     name: "blurple night",

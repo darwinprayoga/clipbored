@@ -3,7 +3,8 @@
 import type React from "react"
 
 import { Button } from "@/components/ui/button"
-import { History } from "lucide-react"
+import { ExternalLink, History } from "lucide-react"
+import { clipHref, clipKind } from "@/utils/clip-utils"
 import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/components/ui/use-toast"
 import { copyImage, copyText } from "@/utils/clipboard-utils"
@@ -40,6 +41,10 @@ export function ClipboardControls({
     }
   }
 
+  // Smart actions for what is on the clipboard right now
+  const kind = currentImage ? "image" : clipKind({ type: "text", content: currentText })
+  const href = kind === "link" || kind === "email" ? clipHref(currentText) : null
+
   const handleCopyOrPaste = () => {
     if (currentImage) {
       // Must start synchronously inside the click for Safari/iOS
@@ -62,7 +67,24 @@ export function ClipboardControls({
         <History className="h-4 w-4 mr-2" />
         {t("history")}
       </Button>
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
+        {kind === "color" && (
+          <span
+            title={currentText.trim()}
+            aria-hidden="true"
+            data-testid="clip-swatch"
+            className="h-6 w-6 rounded-full border"
+            style={{ backgroundColor: currentText.trim() }}
+          />
+        )}
+        {href && (
+          <Button asChild size="sm" variant="ghost" className="text-primary px-2">
+            <a href={href} target="_blank" rel="noopener noreferrer" data-testid="clip-open-link">
+              <ExternalLink className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">{t("openLink")}</span>
+            </a>
+          </Button>
+        )}
         <Button
           size="sm"
           variant="outline"

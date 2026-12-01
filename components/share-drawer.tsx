@@ -1,5 +1,7 @@
 "use client";
 
+import { useCommand } from "@/lib/commands";
+
 import { useState, useEffect } from "react";
 import {
   Drawer,
@@ -21,6 +23,7 @@ export function ShareDrawer() {
   const { t } = useLanguage();
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
+  useCommand("open:share", () => setIsOpen(true));
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
@@ -60,7 +63,7 @@ export function ShareDrawer() {
           type="button"
           aria-label={t("shareAppTitle")}
           title={t("shareAppTitle")}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
+          className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted sm:flex transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
         >
           <Link2 className="h-5 w-5 text-primary" />
         </button>

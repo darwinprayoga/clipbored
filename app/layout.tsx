@@ -1,7 +1,7 @@
 import type React from "react";
 import "@/app/globals.css";
 import type { Metadata, Viewport } from "next";
-import { Inter, Pixelify_Sans, Press_Start_2P } from "next/font/google";
+import { Inter, Pixelify_Sans, Press_Start_2P, Rubik } from "next/font/google";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { ThemeProvider } from "@/contexts/theme-context";
 import { LanguageProvider } from "@/contexts/language-context";
@@ -23,6 +23,12 @@ const pixelBody = Pixelify_Sans({
   preload: false,
   variable: "--font-pixel",
 });
+const brandSans = Rubik({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-brand",
+});
 const pixelTitle = Press_Start_2P({
   subsets: ["latin"],
   weight: "400",
@@ -39,7 +45,7 @@ const siteDescription =
 const ogImage = {
   url: "/opengraph-image.jpg",
   width: 1200,
-  height: 628,
+  height: 630,
   alt: "Clipbored: clipboard and to-do in one app",
 };
 
@@ -100,7 +106,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${pixelBody.variable} ${pixelTitle.variable}`}
+      className={`${pixelBody.variable} ${pixelTitle.variable} ${brandSans.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -108,7 +114,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var v=JSON.parse(localStorage.getItem("themeVars")||"null");if(v){var s=document.documentElement.style;for(var k in v){s.setProperty(k,v[k])}}var y=localStorage.getItem("themeStyle");if(y==="retro"||y==="cards"){document.documentElement.setAttribute("data-theme-style",y)}}catch(e){}',
+              'try{var v=JSON.parse(localStorage.getItem("themeVars")||"null");if(v){var s=document.documentElement.style;for(var k in v){s.setProperty(k,v[k])}}var y=localStorage.getItem("themeStyle");if(y==="retro"||y==="cards"||y==="blueprint"){document.documentElement.setAttribute("data-theme-style",y)}}catch(e){}',
           }}
         />
       </head>

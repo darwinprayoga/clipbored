@@ -1,5 +1,7 @@
 "use client";
 
+import { useCommand } from "@/lib/commands";
+
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -50,6 +52,7 @@ export function ProfileDrawer() {
   const [user, setUser] = useState<User>(DEFAULT_USER);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
+  useCommand("open:profile", () => setIsDrawerOpen(true));
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);

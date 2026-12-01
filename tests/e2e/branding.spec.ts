@@ -9,7 +9,7 @@ test.describe("branding", () => {
     const drawer = page.getByRole("dialog");
     await expect(drawer).toBeVisible();
 
-    await expect(drawer.getByAltText("PRIONATION.io Logo")).toBeVisible();
+    await expect(drawer.getByRole("img", { name: "PRIONATION.io" })).toBeVisible();
     await expect(drawer.getByTestId("info-developer-link")).toHaveAttribute("href", "https://www.prionation.io/en");
     await expect(drawer.getByTestId("info-about-link")).toHaveAttribute("href", "https://www.prionation.io/en");
     await expect(drawer.getByTestId("info-book-meeting")).toHaveAttribute(
@@ -29,6 +29,7 @@ test.describe("branding", () => {
     expect(og).not.toContain("prayoga");
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /opengraph-image\.jpg/);
     expect((await request.get("/opengraph-image.jpg")).status()).toBe(200);
+    await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "630");
     expect(await (await request.get("/robots.txt")).text()).toContain("sitemap.xml");
     expect((await request.get("/sitemap.xml")).status()).toBe(200);
   });

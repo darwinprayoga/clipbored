@@ -15,6 +15,10 @@ import { useStorage } from "@/contexts/storage-context";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { CommandPalette } from "@/components/command-palette";
+import { emitCommand, useCommand } from "@/lib/commands";
+import { useDueCount } from "@/hooks/use-due-count";
+import { ThemeMascot } from "@/components/theme-mascot";
 import { ThemeEffects } from "@/components/theme-effects";
 import { useMediaQuery } from "@/hooks/use-media-query";
 
@@ -25,6 +29,19 @@ const Clipboard = dynamic(() => import("@/components/clipboard/clipboard"), {
 const Todo = dynamic(() => import("@/components/todo/todo"), {
   ssr: false, // Optional: disables SSR
 });
+
+function DueBadge({ count, label, className = "" }: { count: number; label: string; className?: string }) {
+  return (
+    <span
+      data-testid="due-badge"
+      title={label.replace("{count}", String(count))}
+      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white ${className}`}
+    >
+      <span aria-hidden="true">{count > 9 ? "9+" : count}</span>
+      <span className="sr-only">{label.replace("{count}", String(count))}</span>
+    </span>
+  );
+}
 
 export default function Home() {
   const { getItem, setItem, isStorageReady } = useStorage();
@@ -46,6 +63,41 @@ export default function Home() {
     setActiveTab(value);
     setItem("activeTab", value);
   };
+
+  // Commands can come from the palette, shortcuts or a launch URL
+  useCommand("nav:clipboard", () => handleTabChange("clipboard"));
+  useCommand("nav:todo", () => handleTabChange("todo"));
+  useCommand("open:info", () => setInfoDrawerOpen(true));
+  const dueCount = useDueCount();
+
+  // Launch URLs: text shared into the installed app (Web Share Target) and
+  // app-icon shortcuts. The query is consumed once and removed from the URL.
+  useEffect(() => {
+    if (!isStorageReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const shared = ["title", "text", "url"]
+      .map((k) => params.get(k)?.trim())
+      .filter((v, i, all): v is string => !!v && all.indexOf(v) === i)
+      .join("\n")
+      .slice(0, 20000);
+    const action = params.get("action");
+    if (!shared && !action) return;
+
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    if (shared) {
+      emitCommand("nav:clipboard");
+      emitCommand("clipboard:set", { text: shared });
+    } else if (action === "new-task") {
+      emitCommand("nav:todo");
+      emitCommand("todo:new");
+    } else if (action === "paste") {
+      emitCommand("nav:clipboard");
+      emitCommand("clipboard:paste");
+    } else if (action === "history") {
+      emitCommand("nav:clipboard");
+      emitCommand("clipboard:history");
+    }
+  }, [isStorageReady]);
 
   if (!isStorageReady) return <LoadingScreen />;
 
@@ -77,6 +129,7 @@ export default function Home() {
           />
         </button>
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <CommandPalette />
           <PwaDrawer />
           <ShareDrawer />
           <Button
@@ -105,23 +158,28 @@ export default function Home() {
               <ClipboardIcon className="h-4 w-4" aria-hidden="true" />
               {t("clipboard")}
             </h2>
-            <ErrorBoundary resetKey="clipboard" fallback={paneFallback}>
-              <Clipboard />
-            </ErrorBoundary>
+            <div className="pane-frame">
+              <ErrorBoundary resetKey="clipboard" fallback={paneFallback}>
+                <Clipboard />
+              </ErrorBoundary>
+            </div>
           </section>
           <section aria-labelledby="pane-todo" className="min-w-0">
             <h2 id="pane-todo" className="pane-title">
               <ListTodo className="h-4 w-4" aria-hidden="true" />
               {t("todo")}
+              {dueCount > 0 && <DueBadge count={dueCount} label={t("dueTodayCount")} />}
             </h2>
-            <ErrorBoundary resetKey="todo" fallback={paneFallback}>
-              <Todo />
-            </ErrorBoundary>
+            <div className="pane-frame">
+              <ErrorBoundary resetKey="todo" fallback={paneFallback}>
+                <Todo />
+              </ErrorBoundary>
+            </div>
           </section>
         </div>
       ) : (
         <>
-          <div className="w-full max-w-2xl">
+          <div className="pane-frame w-full max-w-2xl">
             <ErrorBoundary resetKey={activeTab} fallback={paneFallback}>
               {activeTab === "clipboard" ? <Clipboard /> : <Todo />}
             </ErrorBoundary>
@@ -153,7 +211,16 @@ export default function Home() {
                   aria-controls={undefined}
                   className="bottom-nav-tab min-h-12 flex-col gap-0.5 text-xs text-muted-foreground data-[state=active]:bg-muted data-[state=active]:text-[var(--main-color)] data-[state=active]:shadow-none"
                 >
-                  <ListTodo className="h-5 w-5" aria-hidden="true" />
+                  <span className="relative">
+                    <ListTodo className="h-5 w-5" aria-hidden="true" />
+                    {dueCount > 0 && (
+                      <DueBadge
+                        count={dueCount}
+                        label={t("dueTodayCount")}
+                        className="absolute -right-3.5 -top-1.5"
+                      />
+                    )}
+                  </span>
                   {t("todo")}
                 </TabsTrigger>
               </TabsList>
@@ -162,6 +229,7 @@ export default function Home() {
         </>
       )}
       <ThemeEffects />
+      <ThemeMascot />
       <InfoDrawer open={infoDrawerOpen} onOpenChange={setInfoDrawerOpen} />
     </main>
   );

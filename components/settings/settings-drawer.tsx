@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, Star, Languages, Type } from "lucide-react";
+import { useCommand } from "@/lib/commands";
 import { useLanguage } from "@/contexts/language-context";
 import { useActivity } from "@/contexts/activity-context";
 import { ThemeTab } from "./theme-tab";
@@ -59,6 +60,8 @@ export function SettingsDrawer() {
     },
     [recordActivity],
   );
+
+  useCommand("open:settings", () => handleDrawerChange(true));
 
   const handleThemeSearch = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => setThemeQuery(e.target.value),

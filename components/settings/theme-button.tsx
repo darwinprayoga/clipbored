@@ -9,7 +9,8 @@ interface ThemeButtonProps {
     background: string;
     main: string;
     text?: string;
-    style?: "retro" | "cards";
+    style?: "retro" | "cards" | "blueprint";
+    mascot?: string;
   };
   isActive: boolean;
   isFavorite: boolean;
@@ -64,7 +65,12 @@ export function ThemeButton({
               className="ml-2 border px-1 py-px align-middle text-[10px] uppercase tracking-wide"
               style={{ borderColor: preset.main }}
             >
-              {preset.style === "retro" ? "retro" : "3D"}
+              {preset.style === "cards" ? "3D" : preset.style}
+            </span>
+          )}
+          {preset.mascot && (
+            <span className="ml-1.5 align-middle text-[11px]" title="mascot" aria-label="mascot">
+              ✦
             </span>
           )}
         </span>

@@ -526,3 +526,209 @@ html[data-theme-style="cards"] .pane-title {
     transition: none !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Theme mascot (components/theme-mascot.tsx)
+   ------------------------------------------------------------------ */
+.theme-mascot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 45;
+  pointer-events: none;
+  transition-property: transform;
+  will-change: transform;
+}
+.theme-mascot-body {
+  position: relative;
+  animation: mascot-bob 0.6s steps(2, jump-none) infinite;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.25));
+}
+.theme-mascot-body.is-hopping {
+  animation: mascot-hop 0.45s ease-out 1, mascot-bob 0.6s steps(2, jump-none) 0.45s infinite;
+}
+.theme-mascot-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  color: var(--main-color);
+  animation: mascot-burst 0.5s ease-out 1 forwards;
+}
+@keyframes mascot-bob {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-4px); }
+}
+@keyframes mascot-hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-26px) scale(0.92, 1.12); }
+  80% { transform: translateY(0) scale(1.12, 0.88); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes mascot-burst {
+  0% {
+    opacity: 1;
+    box-shadow: 0 0 currentColor, 0 0 currentColor, 0 0 currentColor, 0 0 currentColor;
+  }
+  100% {
+    opacity: 0;
+    box-shadow: -34px -22px currentColor, 34px -22px currentColor, -30px 20px currentColor, 30px 20px currentColor;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-mascot,
+  .theme-mascot-body,
+  .theme-mascot-body.is-hopping {
+    animation: none;
+    transition: none;
+  }
+  .theme-mascot-burst {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Theme style: "blueprint" (the PRIONATION.io design system)
+   Near-black canvas with a faint grid, accent corner brackets around
+   each pane, pixel-type section labels, solid accent buttons and tabs.
+   ------------------------------------------------------------------ */
+html[data-theme-style="blueprint"] {
+  --radius: 0.75rem;
+  --bp-line: color-mix(in srgb, var(--main-color) 14%, transparent);
+  --bp-text-accent: #8f98ff;
+}
+
+html[data-theme-style="blueprint"] body {
+  background-image: linear-gradient(var(--bp-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-line) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--main-color) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--main-color) 5%, transparent) 1px, transparent 1px);
+  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+  background-position: center top;
+  background-attachment: fixed;
+}
+
+html[data-theme-style="blueprint"] body.font-custom {
+  font-family: var(--font-brand), var(--font-family);
+}
+html[data-theme-style="blueprint"] textarea,
+html[data-theme-style="blueprint"] input {
+  font-family: var(--font-family);
+}
+
+/* the brand accent is a touch dark for small text on this canvas */
+html[data-theme-style="blueprint"] .text-primary {
+  color: var(--bp-text-accent);
+}
+
+html[data-theme-style="blueprint"] .pane {
+  border: 1px solid var(--app-border);
+  border-radius: 1rem;
+  background-color: var(--app-card);
+  box-shadow: 0 24px 60px -30px color-mix(in srgb, var(--main-color) 45%, transparent);
+}
+
+/* corner brackets, like the framed panels on the site */
+html[data-theme-style="blueprint"] .pane-frame {
+  position: relative;
+}
+html[data-theme-style="blueprint"] .pane-frame::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+  --b: var(--main-color);
+  background:
+    linear-gradient(var(--b), var(--b)) left top / 18px 2px,
+    linear-gradient(var(--b), var(--b)) left top / 2px 18px,
+    linear-gradient(var(--b), var(--b)) right top / 18px 2px,
+    linear-gradient(var(--b), var(--b)) right top / 2px 18px,
+    linear-gradient(var(--b), var(--b)) left bottom / 18px 2px,
+    linear-gradient(var(--b), var(--b)) left bottom / 2px 18px,
+    linear-gradient(var(--b), var(--b)) right bottom / 18px 2px,
+    linear-gradient(var(--b), var(--b)) right bottom / 2px 18px;
+  background-repeat: no-repeat;
+  opacity: 0.8;
+}
+
+/* "[ CLIPBOARD ]" */
+html[data-theme-style="blueprint"] .pane-title {
+  font-family: var(--font-pixel-title), monospace;
+  font-size: 0.625rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--app-subtext);
+}
+html[data-theme-style="blueprint"] .pane-title svg {
+  display: none;
+}
+html[data-theme-style="blueprint"] .pane-title::before {
+  content: "[";
+  margin-right: 0.35em;
+}
+html[data-theme-style="blueprint"] .pane-title::after {
+  content: "]";
+  margin-left: 0.1em;
+}
+html[data-theme-style="blueprint"] .pane th {
+  font-family: var(--font-pixel-title), monospace;
+  font-size: 0.5rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+html[data-theme-style="blueprint"] .ui-surface {
+  border: 1px solid var(--app-border);
+  background-color: var(--app-card);
+  color: var(--app-text);
+}
+
+html[data-theme-style="blueprint"] [role="tablist"] {
+  height: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 0.8rem;
+  background-color: var(--app-background);
+  padding: 0.3rem;
+}
+html[data-theme-style="blueprint"] [role="tab"] {
+  border-radius: 0.55rem;
+  min-height: 2.25rem;
+  font-weight: 600;
+  color: var(--app-subtext);
+}
+html[data-theme-style="blueprint"] [role="tab"][data-state="active"] {
+  background-color: var(--main-color) !important;
+  color: #ffffff !important;
+  box-shadow: none;
+}
+html[data-theme-style="blueprint"] .bottom-nav {
+  background-color: color-mix(in srgb, var(--app-background) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+html[data-theme-style="blueprint"] .bottom-nav [role="tablist"] {
+  border: 0;
+  background-color: transparent;
+}
+
+html[data-theme-style="blueprint"] .ui-btn {
+  border-radius: 0.65rem;
+  font-weight: 600;
+}
+html[data-theme-style="blueprint"] .ui-btn[data-variant="outline"] {
+  border-color: var(--app-border);
+  background-color: var(--app-background);
+}
+html[data-theme-style="blueprint"] input,
+html[data-theme-style="blueprint"] textarea:not(.border-none),
+html[data-theme-style="blueprint"] select {
+  border-color: var(--app-border);
+  border-radius: 0.65rem;
+  background-color: var(--app-background);
+}
+html[data-theme-style="blueprint"] kbd {
+  font-family: var(--font-pixel-title), monospace;
+  font-size: 0.5rem;
+}

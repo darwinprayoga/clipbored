@@ -192,6 +192,9 @@ test.describe("storage", () => {
 
   test("a failing localStorage write shows a message instead of failing silently", async ({ page }) => {
     await openApp(page);
+    // the pane saves once when it mounts: break storage only after that
+    await expect(page.getByRole("textbox", { name: /clipboard/i })).toBeVisible();
+    await page.waitForTimeout(300);
     await page.evaluate(() => {
       const orig = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k: string, v: string) {

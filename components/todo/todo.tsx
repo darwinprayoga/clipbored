@@ -31,6 +31,10 @@ import { ToastAction } from "@/components/ui/toast";
 import { useStorageEvent } from "@/hooks/use-storage-event";
 import { showSystemNotification, useDeadlineReminders } from "@/hooks/use-deadline-reminders";
 import { v4 as uuidv4 } from "uuid";
+import { parseQuickAdd } from "@/utils/quick-add";
+import { formatEta } from "@/utils/todo-utils";
+import { useCommand } from "@/lib/commands";
+import { TODOS_CHANGED_EVENT } from "@/hooks/use-due-count";
 
 const isRecord = (x: unknown): x is Record<string, any> =>
   !!x && typeof x === "object";
@@ -126,6 +130,7 @@ export default function Todo() {
 
   useEffect(() => {
     localUtils.set("todos", todos);
+    window.dispatchEvent(new Event(TODOS_CHANGED_EVENT)); // due badge
   }, [todos]);
 
   useEffect(() => {
@@ -256,7 +261,9 @@ export default function Todo() {
   );
 
   const addTask = (rawText: string) => {
-    const text = rawText.trim();
+    if (!rawText.trim()) return;
+    // "Call Evan tomorrow 4pm p1" → text, deadline and priority
+    const { text, deadline, priority } = parseQuickAdd(rawText);
     if (!text) return;
 
     const newTodo: TodoItem = {
@@ -265,9 +272,9 @@ export default function Todo() {
       description: "",
       completed: false,
       archived: false,
-      priority: "-",
+      priority,
       createdAt: Date.now(),
-      deadline: 0,
+      deadline,
     };
 
     todosRef.current = [...todosRef.current, newTodo];
@@ -334,6 +341,42 @@ export default function Todo() {
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
+
+  // --- commands (palette, shortcuts, app-icon shortcuts) -----------------------
+  const showActive = () => {
+    if (activeTab === "active") return;
+    setActiveTab("active");
+    setSelectedTasks([]);
+    if (cloudOn && uid) void cloudUtils.set("settings", { todoActiveTab: "active" }, uid);
+  };
+  useCommand("todo:new", (payload) => {
+    showActive();
+    if (payload?.text) setNewTaskText(payload.text);
+    setIsAdding(true);
+    setTimeout(() => textareaRef.current?.focus(), 120);
+  });
+  useCommand("todo:add", ({ text }) => {
+    if (!text.trim()) return;
+    showActive();
+    const before = todosRef.current.length;
+    addTask(text);
+    if (todosRef.current.length > before) {
+      toast({ title: t("taskAdded"), description: todosRef.current.at(-1)?.text, duration: 2500 });
+    }
+  });
+  useCommand("todo:reminders", () => void toggleReminders());
+
+  // Live preview of what quick add understood
+  const draft = newTaskText.trim() ? parseQuickAdd(newTaskText) : null;
+  const draftHint =
+    draft && (draft.deadline || draft.priority !== "-")
+      ? [
+          draft.deadline ? formatEta(draft.deadline, t as (key: string) => string).text : null,
+          draft.priority !== "-" ? `P${draft.priority}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
 
   const archivedIds = todos.filter((todo) => todo.archived).map((x) => x.id);
   const allArchivedSelected =
@@ -443,9 +486,20 @@ export default function Todo() {
                   </Button>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1 ml-2 mb-2 hidden md:block">
-                {t("pressEnterToSave")}
-              </p>
+              {draftHint ? (
+                <p
+                  data-testid="quick-add-preview"
+                  aria-live="polite"
+                  className="text-xs text-primary mt-1 ml-2 mb-2"
+                >
+                  {draft?.text} → {draftHint}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1 ml-2 mb-2">
+                  <span className="hidden md:inline">{t("pressEnterToSave")} </span>
+                  {t("quickAddHint")}
+                </p>
+              )}
             </section>
           ) : (
             <div className="p-2 flex justify-center gap-2">

@@ -30,6 +30,16 @@ import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { useStorageEvent } from "@/hooks/use-storage-event";
 import { v4 as uuidv4 } from "uuid";
+import { useCommand } from "@/lib/commands";
+import { copyImage, copyText } from "@/utils/clipboard-utils";
+import {
+  asRetention,
+  cleanTags,
+  isExpired,
+  isKept,
+  looksLikeSecret,
+  type Retention,
+} from "@/utils/clip-utils";
 
 // Keep history bounded so storage and sync stay fast and under quota
 const MAX_HISTORY = 50;
@@ -44,9 +54,17 @@ const normalizeItem = (raw: any): ClipboardItem => ({
   timestamp: Number(raw.timestamp ?? Date.now()),
   type: raw.type === "image" ? "image" : "text",
   ...(raw.pinned ? { pinned: true } : {}),
+  ...(cleanTags(raw.tags).length ? { tags: cleanTags(raw.tags) } : {}),
 });
 
-/** What the cloud table stores: the pin flag is a per-device preference. */
+/** Pins and tags live on this device only: carry them over onto a cloud copy. */
+const withLocalMarks = (item: ClipboardItem, local?: ClipboardItem): ClipboardItem => ({
+  ...item,
+  ...(local?.pinned ? { pinned: true } : {}),
+  ...(local?.tags?.length ? { tags: local.tags } : {}),
+});
+
+/** What the cloud table stores: pins and tags are per-device preferences. */
 const cloudRow = ({ id, content, timestamp, type }: ClipboardItem) => ({
   id,
   content,
@@ -55,18 +73,19 @@ const cloudRow = ({ id, content, timestamp, type }: ClipboardItem) => ({
 });
 
 /**
- * Pinned items first (never trimmed), then newest first. The rest is capped,
- * with image entries limited more tightly.
+ * Pinned items first, then newest first. Pinned and tagged items are never
+ * trimmed; the rest is capped, with image entries limited more tightly.
  */
 const trimHistory = (items: ClipboardItem[]): ClipboardItem[] => {
   const sorted = [...items].sort((a, b) => b.timestamp - a.timestamp);
-  const pinned = sorted.filter((i) => i.pinned);
   let images = 0;
-  const rest = sorted
-    .filter((i) => !i.pinned)
-    .filter((i) => i.type !== "image" || ++images <= MAX_IMAGE_ITEMS)
-    .slice(0, MAX_HISTORY);
-  return [...pinned, ...rest];
+  let loose = 0;
+  const keep = sorted.filter((i) => {
+    if (isKept(i)) return true;
+    if (i.type === "image" && ++images > MAX_IMAGE_ITEMS) return false;
+    return ++loose <= MAX_HISTORY;
+  });
+  return [...keep.filter((i) => i.pinned), ...keep.filter((i) => !i.pinned)];
 };
 
 const seedHistory = (lang: string): ClipboardItem[] =>
@@ -102,6 +121,12 @@ export default function Clipboard(_props: ClipboardProps) {
   const [isEditMode, setIsEditMode] = useState<boolean>(
     () => localUtils.get("clipboardEditMode") === true,
   );
+  const [retention, setRetention] = useState<Retention>(() =>
+    asRetention(localUtils.get("historyRetention")),
+  );
+  const [skipSecrets, setSkipSecrets] = useState<boolean>(
+    () => localUtils.get("historySkipSecrets") === true,
+  );
   const [showPasteDialog, setShowPasteDialog] = useState(false);
   const [manualPasteText, setManualPasteText] = useState("");
 
@@ -119,6 +144,8 @@ export default function Clipboard(_props: ClipboardProps) {
   textRef.current = currentText;
   imageRef.current = currentImage;
   historyRef.current = history;
+  const skipSecretsRef = useRef(skipSecrets);
+  skipSecretsRef.current = skipSecrets;
 
   // --- persistence (synchronous, one effect per key) -------------------------
   useEffect(() => markSeeded("clipboard"), []);
@@ -127,6 +154,8 @@ export default function Clipboard(_props: ClipboardProps) {
   useEffect(() => void localUtils.set("clipboardHistory", history), [history]);
   useEffect(() => void localUtils.set("clipboardShowHistory", showHistory), [showHistory]);
   useEffect(() => void localUtils.set("clipboardEditMode", isEditMode), [isEditMode]);
+  useEffect(() => void localUtils.set("historyRetention", retention), [retention]);
+  useEffect(() => void localUtils.set("historySkipSecrets", skipSecrets), [skipSecrets]);
 
   // Another tab / installed PWA changed something
   useStorageEvent("clipboardText", (v) => typeof v === "string" && setCurrentText(v));
@@ -153,13 +182,14 @@ export default function Clipboard(_props: ClipboardProps) {
           hist.data.map(normalizeItem),
           getSyncedIds("clipboardHistory", uid),
         );
-        const pins = new Set(local.filter((l) => l.pinned).map((l) => l.id));
+        const localById = new Map(local.map((l) => [l.id, l]));
         const finalList = trimHistory(
           merged.map((item) => {
+            const mine = localById.get(item.id);
             const next = cloudUtils.hasPending("clipboardHistory", uid, item.id)
-              ? (local.find((l) => l.id === item.id) ?? item)
+              ? (mine ?? item)
               : item;
-            return pins.has(item.id) ? { ...next, pinned: true } : next;
+            return withLocalMarks(next, mine);
           }),
         );
         toUpload.forEach((i) => void cloudUtils.set("clipboardHistory", cloudRow(i), uid));
@@ -194,7 +224,7 @@ export default function Clipboard(_props: ClipboardProps) {
       setHistory((prev) =>
         trimHistory(
           prev.some((i) => i.id === row.id)
-            ? prev.map((i) => (i.id === row.id ? { ...row, ...(i.pinned ? { pinned: true } : {}) } : i))
+            ? prev.map((i) => (i.id === row.id ? withLocalMarks(row, i) : i))
             : [row, ...prev],
         ),
       );
@@ -239,6 +269,10 @@ export default function Clipboard(_props: ClipboardProps) {
     const content = image ?? text;
     if (!content) return null;
     if (historyRef.current[0]?.content === content) return null;
+    if (!image && skipSecretsRef.current && looksLikeSecret(text)) {
+      toast({ title: t("secretNotSaved"), description: t("secretNotSavedDesc") });
+      return null;
+    }
     const item: ClipboardItem = {
       id: uuidv4(),
       content,
@@ -247,7 +281,26 @@ export default function Clipboard(_props: ClipboardProps) {
     };
     addToHistory(item);
     return item;
-  }, [addToHistory]);
+  }, [addToHistory, toast, t]);
+
+  // --- retention: unpinned, untagged clips expire after the chosen period -----
+  useEffect(() => {
+    if (retention === "forever") return;
+    const prune = () => {
+      const now = Date.now();
+      const expired = historyRef.current.filter((i) => isExpired(i, retention, now));
+      if (!expired.length) return;
+      const gone = new Set(expired.map((i) => i.id));
+      historyRef.current = historyRef.current.filter((i) => !gone.has(i.id));
+      setHistory(historyRef.current);
+      if (cloudOn && uid) {
+        expired.forEach((i) => void cloudUtils.remove("clipboardHistory", uid, i.id));
+      }
+    };
+    prune();
+    const timer = setInterval(prune, 10 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [retention, cloudOn, uid]);
 
   // --- text / image setters ----------------------------------------------------
   const handleChange = useCallback(
@@ -306,7 +359,12 @@ export default function Clipboard(_props: ClipboardProps) {
 
   useEffect(() => {
     if (isEditMode) {
-      const timer = setTimeout(() => textareaRef.current?.focus(), 100);
+      // never pull focus out of an open dialog (e.g. the command palette)
+      const timer = setTimeout(() => {
+        if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+          textareaRef.current?.focus();
+        }
+      }, 100);
       return () => clearTimeout(timer);
     }
   }, [isEditMode]);
@@ -470,12 +528,50 @@ export default function Clipboard(_props: ClipboardProps) {
     setHistory(next);
   }, []);
 
+  const setTags = useCallback((id: string, tags: string[]) => {
+    const next = trimHistory(
+      historyRef.current.map((i) => {
+        if (i.id !== id) return i;
+        const { tags: _old, ...rest } = i;
+        return tags.length ? { ...rest, tags } : rest;
+      }),
+    );
+    historyRef.current = next;
+    setHistory(next);
+  }, []);
+
   const toggleEditMode = useCallback(() => {
     setIsEditMode((prev) => {
       if (!prev) setTimeout(() => textareaRef.current?.focus(), 100);
       return !prev;
     });
   }, []);
+
+  // --- commands (palette, shortcuts, share target, app-icon shortcuts) ---------
+  const notifyCopy = (ok: boolean) =>
+    ok
+      ? toast({ title: t("copiedToClipboard"), duration: 2000 })
+      : toast({ title: t("copyFailed"), description: t("copyFailedDesc"), variant: "destructive" });
+
+  useCommand("clipboard:copy", () => {
+    if (imageRef.current) void copyImage(imageRef.current).then(notifyCopy);
+    else if (textRef.current) void copyText(textRef.current).then(notifyCopy);
+  });
+  useCommand("clipboard:paste", () => void handlePaste());
+  useCommand("clipboard:clear", handleClearText);
+  useCommand("clipboard:history", () => {
+    setShowHistory(true);
+    setTimeout(() => {
+      containerRef.current
+        ?.querySelector<HTMLElement>("[data-history-search], [data-history-panel]")
+        ?.focus();
+    }, 80);
+  });
+  useCommand("clipboard:set", ({ text }) => {
+    if (!text.trim()) return;
+    replaceWithText(text);
+    toast({ title: t("savedToClipboard"), duration: 2500 });
+  });
 
   // Auto resize the textarea
   useEffect(() => {
@@ -524,6 +620,11 @@ export default function Clipboard(_props: ClipboardProps) {
           onSelectItem={selectHistoryItem}
           onDeleteItem={deleteHistoryItem}
           onTogglePin={togglePin}
+          onSetTags={setTags}
+          retention={retention}
+          onRetentionChange={setRetention}
+          skipSecrets={skipSecrets}
+          onSkipSecretsChange={setSkipSecrets}
           show={showHistory}
         />
       </div>

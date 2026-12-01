@@ -12,7 +12,14 @@ async function userPage(browser: Browser, db: MockDb, user: MockUser | null) {
 
 async function openDataTab(page: Page) {
   await page.goto("/");
-  await page.getByTestId("profile-trigger").click();
+  // The drawer can close again if the session finishes loading right after
+  // the click, so open it until the tab is really there.
+  await expect(async () => {
+    if ((await page.getByRole("tab", { name: /data storage/i }).count()) === 0) {
+      await page.getByTestId("profile-trigger").click();
+    }
+    await expect(page.getByRole("tab", { name: /data storage/i })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole("tab", { name: /data storage/i }).click();
 }
 

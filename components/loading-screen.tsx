@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { PrionationLogo } from "@/components/prionation-logo";
 import { useLanguage } from "@/contexts/language-context";
 
 // Shown only while the app is genuinely not ready (no artificial delay).
@@ -38,9 +39,7 @@ export function LoadingScreen() {
           <span className="text-sm text-muted-foreground">
             {t("poweredBy")}
           </span>
-          <div className="flex items-center">
-            <span className="font-medium">PRIONATION.io</span>
-          </div>
+          <PrionationLogo height={22} />
         </div>
       </div>
     </div>

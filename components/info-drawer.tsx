@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { CalendarDays, ExternalLink, Rocket } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { PrionationLogo } from "@/components/prionation-logo";
 import { useLanguage } from "@/contexts/language-context";
 
 interface InfoDrawerProps {
@@ -61,13 +62,7 @@ export function InfoDrawer({ open, onOpenChange }: InfoDrawerProps) {
                   data-testid="info-developer-link"
                   className="flex items-center justify-between hover:bg-muted p-2 rounded-md transition-colors"
                 >
-                  <Image
-                    src="/prionation-io.svg"
-                    alt="PRIONATION.io Logo"
-                    width={120}
-                    height={32}
-                    className="logo-image"
-                  />
+                  <PrionationLogo height={30} />
                   <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 </Link>
                 <p className="text-sm text-muted-foreground mt-2">

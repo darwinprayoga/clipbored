@@ -6,8 +6,11 @@
   "start_url": "/",
   "name": "Clipbored",
   "short_name": "Clipbored",
-  "description": "Clipboard and To-do in one App",
-  "categories": ["lifestyle", "personalization"],
+  "description": "Clipboard and to-do in one app",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "/icon-192x192.png",
@@ -45,18 +48,74 @@
   "screenshots": [
     {
       "src": "/ss1.png",
-      "sizes": "586x1041",
-      "type": "image/png"
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Clipboard with history, tags and smart clip types"
     },
     {
       "src": "/ss2.png",
-      "sizes": "586x1041",
-      "type": "image/png"
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "To-do with natural-language quick add"
     },
     {
       "src": "/ss3.png",
-      "sizes": "1270x800",
-      "type": "image/png"
+      "sizes": "1920x1200",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Clipboard and to-do side by side"
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "New task",
+      "short_name": "New task",
+      "description": "Add a task",
+      "url": "/?action=new-task",
+      "icons": [
+        {
+          "src": "/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Paste",
+      "short_name": "Paste",
+      "description": "Paste what you copied into Clipbored",
+      "url": "/?action=paste",
+      "icons": [
+        {
+          "src": "/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "History",
+      "short_name": "History",
+      "description": "Search clipboard history",
+      "url": "/?action=history",
+      "icons": [
+        {
+          "src": "/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
