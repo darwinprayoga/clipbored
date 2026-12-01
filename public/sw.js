@@ -3,7 +3,7 @@
  * - Page navigations: network-first with a short timeout, falling back to the
  *   last cached copy, so the app still opens offline after one online visit.
  * - Everything cross-origin (Supabase, auth, analytics) is NOT touched. */
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC_CACHE = `clipbored-static-${VERSION}`;
 const PAGE_CACHE = `clipbored-pages-${VERSION}`;
 const SHELL = ["/", "/manifest.json", "/logo.svg", "/icon-192x192.png"];
@@ -84,4 +84,46 @@ self.addEventListener("fetch", (event) => {
   ) {
     event.respondWith(cacheFirst(request));
   }
+});
+
+// --- Web Push: task reminders that arrive while the app is closed ------------
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  const title = typeof data.title === "string" && data.title ? data.title : "Clipbored";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === "string" ? data.body : "",
+      icon: "/icon-192x192.png",
+      badge: "/icon-192x192.png",
+      // the in-app reminder uses the same tag, so the two never stack up
+      tag: typeof data.tag === "string" ? data.tag : "clipbored-reminder",
+      data: { url: typeof data.url === "string" ? data.url : "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  // only ever open pages of this app
+  let target = "/";
+  try {
+    const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin);
+    if (url.origin === self.location.origin) target = url.pathname + url.search;
+  } catch {
+    /* keep "/" */
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        return open.focus().then((w) => (w && "navigate" in w ? w.navigate(target) : undefined));
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });

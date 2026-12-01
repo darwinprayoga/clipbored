@@ -357,6 +357,8 @@
     "cmdShare": "Partager Clipbored",
     "cmdAddTask": "Ajouter la tâche",
     "cmdSaveClip": "Enregistrer dans le presse-papiers",
-    "cmdMascot": "Afficher ou masquer la mascotte du thème"
+    "cmdMascot": "Afficher ou masquer la mascotte du thème",
+    "remindersPushOn": "Vous serez prévenu 15 minutes avant chaque échéance, même si l’app est fermée.",
+    "remindersSignIn": "Les rappels fonctionnent quand l’app est ouverte. Connectez-vous pour les recevoir aussi quand elle est fermée."
   }
 }

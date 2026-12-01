@@ -90,6 +90,8 @@ export default function Home() {
     } else if (action === "new-task") {
       emitCommand("nav:todo");
       emitCommand("todo:new");
+    } else if (action === "todo") {
+      emitCommand("nav:todo");
     } else if (action === "paste") {
       emitCommand("nav:clipboard");
       emitCommand("clipboard:paste");

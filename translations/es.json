@@ -357,6 +357,8 @@
     "cmdShare": "Compartir Clipbored",
     "cmdAddTask": "Añadir tarea",
     "cmdSaveClip": "Guardar en el portapapeles",
-    "cmdMascot": "Mostrar u ocultar la mascota del tema"
+    "cmdMascot": "Mostrar u ocultar la mascota del tema",
+    "remindersPushOn": "Recibirás un aviso 15 minutos antes de cada plazo, incluso con la app cerrada.",
+    "remindersSignIn": "Los recordatorios funcionan con la app abierta. Inicia sesión para recibirlos también con la app cerrada."
   }
 }

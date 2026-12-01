@@ -9,7 +9,7 @@ export default function PrivacyPage() {
         &larr; Back to Clipbored
       </Link>
       <h1 className="text-2xl font-semibold">Privacy</h1>
-      <p>Last updated: November 2026. This is a plain-English summary of what Clipbored does with your data.</p>
+      <p>Last updated: December 2026. This is a plain-English summary of what Clipbored does with your data.</p>
 
       <h2 className="text-lg font-medium pt-2">Without an account</h2>
       <p>
@@ -28,6 +28,14 @@ export default function PrivacyPage() {
         settings are also stored on our server (hosted on Supabase) so they can sync between
         your devices. Clipboard content is not encrypted end-to-end, so do not store secrets
         such as passwords in a synced clipboard.
+      </p>
+
+      <p>
+        If you turn on task reminders while signed in, we store this device&apos;s push
+        address and, for each open task with a deadline, its name and reminder time, so the
+        reminder can reach you when the app is closed. Turning reminders off removes them.
+        The notification is delivered by your browser&apos;s push service (for example
+        Google, Apple or Mozilla).
       </p>
 
       <h2 className="text-lg font-medium pt-2">Your controls</h2>

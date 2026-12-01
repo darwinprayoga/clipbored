@@ -357,6 +357,8 @@
     "cmdShare": "分享 Clipbored",
     "cmdAddTask": "添加任务",
     "cmdSaveClip": "保存到剪贴板",
-    "cmdMascot": "显示或隐藏主题吉祥物"
+    "cmdMascot": "显示或隐藏主题吉祥物",
+    "remindersPushOn": "截止前 15 分钟会提醒你，即使应用已关闭。",
+    "remindersSignIn": "应用打开时会提醒。登录后，应用关闭时也能收到提醒。"
   }
 }

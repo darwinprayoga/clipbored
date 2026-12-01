@@ -357,6 +357,8 @@
     "cmdShare": "Share Clipbored",
     "cmdAddTask": "Add task",
     "cmdSaveClip": "Save to clipboard",
-    "cmdMascot": "Show or hide the theme mascot"
+    "cmdMascot": "Show or hide the theme mascot",
+    "remindersPushOn": "You will be reminded 15 minutes before a deadline, even when the app is closed.",
+    "remindersSignIn": "Reminders work while the app is open. Sign in to also get them when it is closed."
   }
 }

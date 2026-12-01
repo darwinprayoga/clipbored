@@ -42,3 +42,17 @@ A theme is a palette plus an optional `style` (`retro`, `cards`, `blueprint`) an
 `npx playwright test -c playwright.images.config.ts` regenerates the store screenshots (`public/ss*.png`) and the
 marketing images in `marketing/` from the real app. Convert `test-results/images/shots/og-1x.png` to
 `public/opengraph-image.jpg` for the share thumbnail.
+
+## Push reminders (app closed)
+
+Signed-in users who turn reminders on get a Web Push 15 minutes before a deadline, even with the app closed.
+
+- App: `lib/push.ts` subscribes the device and mirrors open tasks with a deadline to `public.reminders`;
+  `public/sw.js` shows the notification.
+- Server: migration `20261201000005_push_reminders.sql` (tables, RPCs, a pg_cron job every minute) and the
+  Edge Function `supabase/functions/send-reminders`, which claims due rows and sends the pushes.
+- One-time setup: `SUPABASE_DB_PASSWORD=... scripts/setup-push.sh`. Until it has run, the app falls back to
+  reminders while it is open.
+- The VAPID private key lives in `.env.local` (not committed) and in Supabase secrets. If it is lost, generate a new
+  pair, update `VAPID_PUBLIC_KEY` in `lib/push.ts`, and users re-subscribe the next time they open the app.
+- iOS delivers push only to the installed app (Add to Home Screen, iOS 16.4+).

@@ -42,7 +42,10 @@ export class MockDb {
     user_settings: [],
     custom_themes: [],
     user_favorites: [],
+    push_subscriptions: [],
   };
+  /** server-side push reminders, per user (mirrors public.reminders) */
+  reminders: Record<string, any[]> = {};
   failNext: { match: RegExp; status: number; body?: any } | null = null;
   /** simulate the network being down for this backend */
   offline = false;
@@ -201,6 +204,21 @@ export async function installMockSupabase(
       if (fn === "username_available") return json(route, true);
       if (fn === "delete_my_account") return json(route, null);
       if (!user) return err("not authenticated", 401);
+
+      if (fn === "save_push_subscription") {
+        if (!/^https:\/\//.test(args.p_endpoint ?? "")) return err("violates check constraint");
+        const rows = db.tables.push_subscriptions;
+        const row = { endpoint: args.p_endpoint, uid: user.id, p256dh: args.p_p256dh, auth: args.p_auth, user_agent: args.p_user_agent };
+        const i = rows.findIndex((r) => r.endpoint === args.p_endpoint);
+        if (i >= 0) rows[i] = row;
+        else rows.push(row);
+        return json(route, null);
+      }
+      if (fn === "sync_reminders") {
+        if (!Array.isArray(args.items)) return err("items must be an array");
+        db.reminders[user.id] = args.items;
+        return json(route, args.items.length);
+      }
 
       if (fn === "submit_receipt") {
         if (!String(args.p_path).startsWith(user.id + "/")) return err("invalid receipt path");

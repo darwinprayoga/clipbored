@@ -34,6 +34,7 @@ import { v4 as uuidv4 } from "uuid";
 import { parseQuickAdd } from "@/utils/quick-add";
 import { formatEta } from "@/utils/todo-utils";
 import { useCommand } from "@/lib/commands";
+import { buildReminders, disablePush, enablePush, isPushSupported, syncReminders } from "@/lib/push";
 import { TODOS_CHANGED_EVENT } from "@/hooks/use-due-count";
 
 const isRecord = (x: unknown): x is Record<string, any> =>
@@ -102,7 +103,7 @@ export default function Todo() {
     enabled: remindersOn,
     onDue: (todo) => {
       toast({ title: t("dueSoon"), description: todo.text, duration: 10000 });
-      void showSystemNotification(t("dueSoon"), todo.text);
+      void showSystemNotification(t("dueSoon"), todo.text, `todo-${todo.id}`);
     },
   });
 
@@ -110,6 +111,7 @@ export default function Todo() {
     if (remindersOn) {
       setRemindersOn(false);
       localUtils.set("remindersEnabled", false);
+      if (uid) void disablePush();
       return;
     }
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
@@ -120,8 +122,43 @@ export default function Todo() {
     }
     setRemindersOn(true);
     localUtils.set("remindersEnabled", true);
-    toast({ title: t("remindersOn"), description: t("remindersNote") });
+
+    // Signed-in users also get reminders while the app is closed (Web Push)
+    const push = uid ? await enablePush() : "signed-out";
+    setPushReady(push === "enabled");
+    toast({
+      title: t("remindersOn"),
+      description:
+        push === "enabled"
+          ? t("remindersPushOn")
+          : push === "signed-out"
+            ? t("remindersSignIn")
+            : t("remindersNote"),
+      duration: 7000,
+    });
   };
+
+  // --- push reminders: keep the server's list in step with the tasks ----------
+  const [pushReady, setPushReady] = useState(false);
+
+  // After a reload or sign-in, re-register quietly if permission is already granted
+  useEffect(() => {
+    if (!remindersOn || !uid) return setPushReady(false);
+    if (!isPushSupported() || Notification.permission !== "granted") return;
+    let cancelled = false;
+    void enablePush().then((result) => !cancelled && setPushReady(result === "enabled"));
+    return () => {
+      cancelled = true;
+    };
+  }, [remindersOn, uid]);
+
+  const dueSoonTitle = t("dueSoon");
+  useEffect(() => {
+    if (!pushReady || !uid) return;
+    // debounce: typing in a task should not hit the server on every key
+    const timer = setTimeout(() => void syncReminders(buildReminders(todos, dueSoonTitle)), 1500);
+    return () => clearTimeout(timer);
+  }, [pushReady, uid, todos, dueSoonTitle]);
 
   // --- persistence (synchronous: nothing is lost on tab close) -------------
   useEffect(() => {

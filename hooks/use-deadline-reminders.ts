@@ -57,14 +57,14 @@ export function useDeadlineReminders(todos: TodoItem[], { enabled, onDue }: Opti
 }
 
 /** Show a system notification when permitted. Never throws. */
-export async function showSystemNotification(title: string, body: string) {
+export async function showSystemNotification(title: string, body: string, tag: string = title + body) {
   try {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg?.showNotification) {
-      await reg.showNotification(title, { body, icon: "/icon-192x192.png", tag: title + body });
+      await reg.showNotification(title, { body, icon: "/icon-192x192.png", tag });
     } else {
-      new Notification(title, { body, icon: "/icon-192x192.png" });
+      new Notification(title, { body, icon: "/icon-192x192.png", tag });
     }
   } catch {
     /* in-app toast is the fallback */

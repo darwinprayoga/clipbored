@@ -357,6 +357,8 @@
     "cmdShare": "Bagikan Clipbored",
     "cmdAddTask": "Tambah tugas",
     "cmdSaveClip": "Simpan ke clipboard",
-    "cmdMascot": "Tampilkan atau sembunyikan maskot tema"
+    "cmdMascot": "Tampilkan atau sembunyikan maskot tema",
+    "remindersPushOn": "Anda akan diingatkan 15 menit sebelum tenggat, bahkan saat aplikasi ditutup.",
+    "remindersSignIn": "Pengingat aktif selama aplikasi terbuka. Masuk untuk tetap menerimanya saat aplikasi ditutup."
   }
 }

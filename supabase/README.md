@@ -6,6 +6,8 @@ Migrations are applied in order. They are idempotent, so re-running is safe.
 2. `20261126000002_hardening.sql` – owner-only RLS, `username_available()`, sign-up trigger, `delete_my_account()`, realtime publication.
 3. `20261126000003_subscriptions.sql` – manual-payment premium: `subscription_requests`, receipts bucket, admin RPCs.
    4. `20261126000004_live_alignment.sql` – constraints/indexes for databases created from the old schema.
+5. `20261201000005_push_reminders.sql` – push reminders: `push_subscriptions`, `reminders`, their RPCs and the
+   once-a-minute schedule for the `send-reminders` Edge Function (see `scripts/setup-push.sh`).
 
 Users can no longer write `users.has_premium`; only `admin_review_request` / `admin_set_premium` can.
    The main admin is hard-coded in `public.is_admin()` (and mirrored in `lib/admin.ts` for the UI).
