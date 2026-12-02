@@ -238,7 +238,10 @@ test.describe("shell", () => {
   test("security headers are present", async ({ request }) => {
     const res = await request.get("/");
     expect(res.headers()["x-content-type-options"]).toBe("nosniff");
-    expect(res.headers()["x-frame-options"]).toBe("DENY");
+    // Only Clipbored itself and prionation.io (its Lab embed) may frame the app.
+    expect(res.headers()["content-security-policy"]).toBe(
+      "frame-ancestors 'self' https://www.prionation.io https://prionation.io",
+    );
   });
 
   test("privacy and terms pages render", async ({ page }) => {

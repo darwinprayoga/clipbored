@@ -1,3 +1,15 @@
+// Who may show Clipbored inside a frame: Clipbored itself and the PRIONATION.io
+// site, whose Lab section and showcase page run the app live on request.
+// Everyone else is refused. This replaces X-Frame-Options: DENY, which has no
+// way to allow a single site. localhost is added only when CLIPBORED_ALLOW_LOCAL_FRAME=1,
+// so the embed can be tested against a local build of prionation.io.
+const FRAME_ANCESTORS = [
+  "'self'",
+  "https://www.prionation.io",
+  "https://prionation.io",
+  ...(process.env.CLIPBORED_ALLOW_LOCAL_FRAME === "1" ? ["http://localhost:*"] : []),
+].join(" ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -9,7 +21,7 @@ const nextConfig = {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: `frame-ancestors ${FRAME_ANCESTORS}` },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",

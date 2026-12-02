@@ -13,7 +13,11 @@ test("app loads, saves locally and survives reload", async ({ page }) => {
 
 test("new build is live: headers, admin route, service worker", async ({ request }) => {
   const home = await request.get("/");
-  expect(home.headers()["x-frame-options"]).toBe("DENY");
+  // Framing is limited to Clipbored itself and prionation.io (its Lab embed).
+  expect(home.headers()["x-frame-options"]).toBeUndefined();
+  expect(home.headers()["content-security-policy"]).toBe(
+    "frame-ancestors 'self' https://www.prionation.io https://prionation.io",
+  );
   expect((await request.get("/admin")).status()).toBe(200);
   expect((await request.get("/privacy")).status()).toBe(200);
   const sw = await (await request.get("/sw.js")).text();
