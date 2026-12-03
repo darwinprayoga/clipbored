@@ -70,4 +70,21 @@ test.describe("phone bars give way to the page", () => {
     await page.waitForTimeout(400);
     expect(await chrome(page)).toBe("shown");
   });
+
+  test("the landing page's floating nav and base give way the same way", async ({ page }) => {
+    await page.goto("/about");
+    const root = page.locator(".ld");
+    await expect(root).toBeVisible();
+    test.skip((page.viewportSize()?.width ?? 0) >= 1024, "wide screens keep their nav");
+    const nav = page.locator(".ld-nav");
+    await expect(nav).toBeInViewport();
+    await scrollBy(page, 1500);
+    await expect.poll(() => root.getAttribute("data-chrome")).toBe("hidden");
+    await expect(nav).not.toBeInViewport();
+    await expect(nav).toHaveAttribute("inert", "");
+    await page.waitForTimeout(300);
+    await scrollBy(page, -40);
+    await expect.poll(() => root.getAttribute("data-chrome")).toBe("shown");
+    await expect(nav).toBeInViewport();
+  });
 });

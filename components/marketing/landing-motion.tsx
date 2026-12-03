@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { COMPACT_QUERY, SETTLE_MS, stepChrome, type ChromeTracker } from "@/hooks/use-scroll-chrome";
 
 /**
  * Scroll behaviour for a landing page. Renders nothing; it marks up the
@@ -9,6 +10,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  *   data-scrolled  on the root after the hero (compact button, top-right link)
  *   data-end       on the root while the closing block is on screen
  *   --ld-parallax  on the hero window
+ *   data-chrome    "hidden" on a phone while the user scrolls down: the floating
+ *                  nav and the base give way, and return on the smallest scroll up
+ *                  (same rule as the app, see hooks/use-scroll-chrome)
  */
 export function LandingMotion() {
   useEffect(() => {
@@ -45,12 +49,34 @@ export function LandingMotion() {
     const hero = root.querySelector<HTMLElement>(".ld-hero");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
+    const compact = window.matchMedia(COMPACT_QUERY);
+    let tracker: ChromeTracker = { last: window.scrollY, anchor: window.scrollY, direction: 0 };
+    let chromeHidden = false;
+    let settleUntil = 0;
+    const chromeBars = root.querySelectorAll<HTMLElement>(".ld-nav, .ld-open, .ld-dome");
+    const updateChrome = () => {
+      const el = document.scrollingElement ?? document.documentElement;
+      const r = stepChrome(tracker, {
+        scrollTop: el.scrollTop,
+        maxScroll: el.scrollHeight - window.innerHeight,
+        compact: compact.matches,
+        settling: performance.now() < settleUntil,
+        overlayOpen: false,
+      });
+      tracker = r.tracker;
+      if (r.hidden === null || r.hidden === chromeHidden) return;
+      chromeHidden = r.hidden;
+      settleUntil = performance.now() + SETTLE_MS;
+      root.setAttribute("data-chrome", r.hidden ? "hidden" : "shown");
+      chromeBars.forEach((bar) => bar.toggleAttribute("inert", r.hidden === true));
+    };
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const y = window.scrollY;
         const heroHeight = hero?.offsetHeight ?? 700;
         root.setAttribute("data-scrolled", String(y > heroHeight * 0.55));
+        updateChrome();
         if (!still && y < heroHeight) root.style.setProperty("--ld-parallax", `${Math.round(y * -0.14)}px`);
       });
     };
