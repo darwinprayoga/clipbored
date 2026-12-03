@@ -11,6 +11,9 @@ import { useEffect, useRef } from "react";
 export type CommandMap = {
   "nav:clipboard": void;
   "nav:todo": void;
+  "view:clipboard": void;
+  "view:todo": void;
+  "view:both": void;
   "clipboard:copy": void;
   "clipboard:paste": void;
   "clipboard:clear": void;

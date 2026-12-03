@@ -21,6 +21,7 @@ export const APP_KEYS = [
   "cloudSynced",
   "currentTheme",
   "customThemes",
+  "desktopView",
   "favoriteFonts",
   "hasSeeded",
   "historyRetention",

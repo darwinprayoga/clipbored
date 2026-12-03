@@ -314,6 +314,10 @@
     "dueSoon": "Bientôt dû",
     "remindersNote": "Les rappels fonctionnent quand l'app est ouverte.",
     "mainNavigation": "Navigation principale",
+    "viewLayout": "Affichage",
+    "viewFocusClipboard": "Presse-papiers seul",
+    "viewFocusTodo": "Tâches seules",
+    "viewBoth": "Afficher les deux côte à côte",
     "secretNotSaved": "Non enregistré dans l'historique",
     "secretNotSavedDesc": "Cela ressemble à un mot de passe ou une clé.",
     "savedToClipboard": "Enregistré dans le presse-papiers",
@@ -359,6 +363,16 @@
     "cmdSaveClip": "Enregistrer dans le presse-papiers",
     "cmdMascot": "Afficher ou masquer la mascotte du thème",
     "remindersPushOn": "Vous serez prévenu 15 minutes avant chaque échéance, même si l’app est fermée.",
-    "remindersSignIn": "Les rappels fonctionnent quand l’app est ouverte. Connectez-vous pour les recevoir aussi quand elle est fermée."
+    "remindersSignIn": "Les rappels fonctionnent quand l’app est ouverte. Connectez-vous pour les recevoir aussi quand elle est fermée.",
+    "onboardingTitle": "Faites-en le vôtre",
+    "onboardingDesc": "Choisissez une taille de texte et un style. Vous pourrez les modifier à tout moment dans les Paramètres.",
+    "onboardingSample": "Voici à quoi ressembleront vos notes.",
+    "onboardingTheme": "Thème",
+    "onboardingMore": "D’autres thèmes vous attendent dans les Paramètres.",
+    "onboardingStart": "Commencer",
+    "fontSmaller": "Texte plus petit",
+    "fontLarger": "Texte plus grand",
+    "loginNudgeAction": "Connectez-vous",
+    "loginNudgeText": "pour que votre message ne disparaisse pas dans 3 jours."
   }
 }

@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProfileDrawer } from "@/components/profile/profile-drawer";
 import { PwaDrawer } from "@/components/pwa-drawer";
 import { ShareDrawer } from "@/components/share-drawer";
-import { ClipboardIcon, ListTodo, RefreshCcw } from "lucide-react";
+import { ClipboardIcon, Columns2, ListTodo, RefreshCcw } from "lucide-react";
 import { SettingsDrawer } from "@/components/settings/settings-drawer";
 import { useLanguage } from "@/contexts/language-context";
 import Image from "next/image";
@@ -21,6 +21,8 @@ import { useDueCount } from "@/hooks/use-due-count";
 import { ThemeMascot } from "@/components/theme-mascot";
 import { ThemeEffects } from "@/components/theme-effects";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { OnboardingDialog } from "@/components/onboarding-dialog";
+import { LoginNudge } from "@/components/login-nudge";
 
 const Clipboard = dynamic(() => import("@/components/clipboard/clipboard"), {
   ssr: false, // Optional: disables SSR
@@ -29,6 +31,14 @@ const Clipboard = dynamic(() => import("@/components/clipboard/clipboard"), {
 const Todo = dynamic(() => import("@/components/todo/todo"), {
   ssr: false, // Optional: disables SSR
 });
+
+/** Wide screens: both tools side by side, or one of them on its own. */
+type DesktopView = "both" | "clipboard" | "todo";
+const DESKTOP_VIEWS = [
+  { value: "clipboard", label: "viewFocusClipboard", icon: ClipboardIcon },
+  { value: "both", label: "viewBoth", icon: Columns2 },
+  { value: "todo", label: "viewFocusTodo", icon: ListTodo },
+] as const;
 
 function DueBadge({ count, label, className = "" }: { count: number; label: string; className?: string }) {
   return (
@@ -46,6 +56,7 @@ function DueBadge({ count, label, className = "" }: { count: number; label: stri
 export default function Home() {
   const { getItem, setItem, isStorageReady } = useStorage();
   const [activeTab, setActiveTab] = useState<string>("clipboard");
+  const [desktopView, setDesktopView] = useState<DesktopView>("both");
   const [infoDrawerOpen, setInfoDrawerOpen] = useState(false);
   const { t } = useLanguage();
   // Material 3 "expanded" width and up: room for two panes
@@ -57,6 +68,9 @@ export default function Home() {
     getItem("activeTab").then((value) => {
       if (value === "clipboard" || value === "todo") setActiveTab(value);
     });
+    getItem("desktopView").then((value) => {
+      if (value === "both" || value === "clipboard" || value === "todo") setDesktopView(value);
+    });
   }, [isStorageReady, getItem]);
 
   const handleTabChange = (value: string) => {
@@ -64,9 +78,29 @@ export default function Home() {
     setItem("activeTab", value);
   };
 
+  const handleViewChange = (value: DesktopView) => {
+    setDesktopView(value);
+    setItem("desktopView", value);
+  };
+
+  // "nav" brings a tool into view: it switches the tab on a phone, and on a
+  // wide screen only moves the focus when the other tool is the one showing.
+  const navigate = (value: "clipboard" | "todo") => {
+    handleTabChange(value);
+    if (desktopView !== "both" && desktopView !== value) handleViewChange(value);
+  };
+  // "view" is an explicit layout choice (the toggle, keys 1/2/3, the palette)
+  const focusOn = (value: "clipboard" | "todo") => {
+    handleTabChange(value);
+    handleViewChange(value);
+  };
+
   // Commands can come from the palette, shortcuts or a launch URL
-  useCommand("nav:clipboard", () => handleTabChange("clipboard"));
-  useCommand("nav:todo", () => handleTabChange("todo"));
+  useCommand("nav:clipboard", () => navigate("clipboard"));
+  useCommand("nav:todo", () => navigate("todo"));
+  useCommand("view:clipboard", () => focusOn("clipboard"));
+  useCommand("view:todo", () => focusOn("todo"));
+  useCommand("view:both", () => handleViewChange("both"));
   useCommand("open:info", () => setInfoDrawerOpen(true));
   const dueCount = useDueCount();
 
@@ -131,6 +165,49 @@ export default function Home() {
           />
         </button>
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          {isWide && (
+            <div
+              role="radiogroup"
+              aria-label={t("viewLayout")}
+              data-testid="view-toggle"
+              className="view-toggle mr-1 flex h-10 items-center gap-0.5 rounded-md border p-1"
+              onKeyDown={(e) => {
+                const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                if (!step) return;
+                e.preventDefault();
+                const index = DESKTOP_VIEWS.findIndex((v) => v.value === desktopView);
+                const next = DESKTOP_VIEWS[(index + step + DESKTOP_VIEWS.length) % DESKTOP_VIEWS.length];
+                handleViewChange(next.value);
+                e.currentTarget
+                  .querySelector<HTMLElement>(`[data-view="${next.value}"]`)
+                  ?.focus();
+              }}
+            >
+              {DESKTOP_VIEWS.map(({ value, label, icon: Icon }, index) => {
+                const checked = desktopView === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    aria-label={t(label)}
+                    title={`${t(label)} (${index + 1})`}
+                    data-view={value}
+                    tabIndex={checked ? 0 : -1}
+                    onClick={() => handleViewChange(value)}
+                    className={`flex h-8 w-9 items-center justify-center rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)] ${
+                      checked
+                        ? "bg-muted text-[var(--main-color)]"
+                        : "text-muted-foreground hover:text-[var(--main-color)]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <CommandPalette />
           <PwaDrawer />
           <ShareDrawer />
@@ -150,12 +227,20 @@ export default function Home() {
       </div>
 
       {isWide ? (
-        /* Wide screens: both tools side by side, no switching needed */
+        /* Wide screens: both tools side by side, or one alone. Both stay
+           mounted so switching the view never drops what a pane is doing. */
         <div
-          data-testid="split-view"
-          className="grid w-full max-w-6xl flex-1 grid-cols-2 items-start gap-6"
+          data-testid={desktopView === "both" ? "split-view" : "focus-view"}
+          data-view={desktopView}
+          className={`grid w-full max-w-6xl flex-1 items-start gap-6 ${
+            desktopView === "both" ? "grid-cols-2" : "grid-cols-1"
+          }`}
         >
-          <section aria-labelledby="pane-clipboard" className="min-w-0">
+          <section
+            aria-labelledby="pane-clipboard"
+            className="min-w-0"
+            hidden={desktopView === "todo"}
+          >
             <h2 id="pane-clipboard" className="pane-title">
               <ClipboardIcon className="h-4 w-4" aria-hidden="true" />
               {t("clipboard")}
@@ -166,7 +251,11 @@ export default function Home() {
               </ErrorBoundary>
             </div>
           </section>
-          <section aria-labelledby="pane-todo" className="min-w-0">
+          <section
+            aria-labelledby="pane-todo"
+            className="min-w-0"
+            hidden={desktopView === "clipboard"}
+          >
             <h2 id="pane-todo" className="pane-title">
               <ListTodo className="h-4 w-4" aria-hidden="true" />
               {t("todo")}
@@ -233,6 +322,8 @@ export default function Home() {
       <ThemeEffects />
       <ThemeMascot />
       <InfoDrawer open={infoDrawerOpen} onOpenChange={setInfoDrawerOpen} />
+      <OnboardingDialog />
+      <LoginNudge />
     </main>
   );
 }

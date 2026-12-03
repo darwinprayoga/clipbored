@@ -12,6 +12,7 @@ import {
   ClipboardCopy,
   ClipboardIcon,
   ClipboardPaste,
+  Columns2,
   Eraser,
   History,
   Info,
@@ -29,6 +30,7 @@ import { emitCommand, useCommand } from "@/lib/commands";
 import { localUtils } from "@/utils/storage-utils";
 import { parseQuickAdd } from "@/utils/quick-add";
 import { formatEta } from "@/utils/todo-utils";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 interface PaletteItem {
   id: string;
@@ -55,6 +57,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const isWide = useMediaQuery("(min-width: 1024px)");
 
   useCommand("open:palette", () => setOpen(true));
 
@@ -82,8 +85,9 @@ export function CommandPalette() {
           emitCommand("nav:clipboard");
           emitCommand("clipboard:history");
         });
-      } else if (e.key === "1") act(() => emitCommand("nav:clipboard"));
-      else if (e.key === "2") act(() => emitCommand("nav:todo"));
+      } else if (e.key === "1") act(() => emitCommand("view:clipboard"));
+      else if (e.key === "2") act(() => emitCommand("view:todo"));
+      else if (e.key === "3") act(() => emitCommand("view:both"));
       else if (e.key === "?") act(() => setOpen(true));
     };
     window.addEventListener("keydown", onKey);
@@ -106,8 +110,11 @@ export function CommandPalette() {
       { id: "paste", label: t("cmdPaste"), icon: ClipboardPaste, run: () => { emitCommand("nav:clipboard"); emitCommand("clipboard:paste"); } },
       { id: "history", label: t("cmdHistory"), keys: "/", icon: History, run: () => { emitCommand("nav:clipboard"); emitCommand("clipboard:history"); } },
       { id: "clear", label: t("cmdClear"), icon: Eraser, run: () => { emitCommand("nav:clipboard"); emitCommand("clipboard:clear"); } },
-      { id: "go-clipboard", label: t("cmdGoClipboard"), keys: "1", icon: ClipboardIcon, run: () => emitCommand("nav:clipboard") },
-      { id: "go-todo", label: t("cmdGoTodo"), keys: "2", icon: ListTodo, run: () => emitCommand("nav:todo") },
+      { id: "go-clipboard", label: t("cmdGoClipboard"), keys: "1", icon: ClipboardIcon, run: () => emitCommand("view:clipboard") },
+      { id: "go-todo", label: t("cmdGoTodo"), keys: "2", icon: ListTodo, run: () => emitCommand("view:todo") },
+      ...(isWide
+        ? [{ id: "view-both", label: t("viewBoth"), keys: "3", icon: Columns2, run: () => emitCommand("view:both") }]
+        : []),
       { id: "reminders", label: t("cmdReminders"), icon: Bell, run: () => { emitCommand("nav:todo"); emitCommand("todo:reminders"); } },
       { id: "settings", label: t("cmdSettings"), icon: Settings, run: () => emitCommand("open:settings") },
       { id: "profile", label: t("cmdProfile"), icon: User, run: () => emitCommand("open:profile") },
@@ -164,7 +171,7 @@ export function CommandPalette() {
       }));
 
     return [...matched, ...clips, ...capture];
-  }, [open, query, t]);
+  }, [open, query, t, isWide]);
 
   const active = Math.min(cursor, Math.max(items.length - 1, 0));
 

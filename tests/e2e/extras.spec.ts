@@ -169,7 +169,10 @@ test.describe("backup", () => {
     expect(JSON.stringify(parsed.data)).not.toContain("cloudOutbox");
 
     // wipe, then restore
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem("onboardingDone", "true"); // not a first visit
+    });
     await page.reload();
     await page.getByTestId("profile-trigger").click();
     await page.getByRole("tab", { name: /data storage/i }).click();

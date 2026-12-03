@@ -16,6 +16,20 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     serviceWorkers: "allow",
+    // Start as a returning visitor: the first-visit dialog and the sign-in
+    // banner have their own spec, which clears this state.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://localhost:${PORT}`,
+          localStorage: [
+            { name: "onboardingDone", value: "true" },
+            { name: "loginNudgeSnoozedUntil", value: "32503680000000" },
+          ],
+        },
+      ],
+    },
   },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },

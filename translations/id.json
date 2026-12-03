@@ -314,6 +314,10 @@
     "dueSoon": "Segera jatuh tempo",
     "remindersNote": "Pengingat bekerja saat aplikasi terbuka.",
     "mainNavigation": "Navigasi utama",
+    "viewLayout": "Tampilan",
+    "viewFocusClipboard": "Fokus ke clipboard",
+    "viewFocusTodo": "Fokus ke to-do",
+    "viewBoth": "Tampilkan keduanya berdampingan",
     "secretNotSaved": "Tidak disimpan ke riwayat",
     "secretNotSavedDesc": "Sepertinya ini kata sandi atau kunci.",
     "savedToClipboard": "Disimpan ke clipboard",
@@ -359,6 +363,16 @@
     "cmdSaveClip": "Simpan ke clipboard",
     "cmdMascot": "Tampilkan atau sembunyikan maskot tema",
     "remindersPushOn": "Anda akan diingatkan 15 menit sebelum tenggat, bahkan saat aplikasi ditutup.",
-    "remindersSignIn": "Pengingat aktif selama aplikasi terbuka. Masuk untuk tetap menerimanya saat aplikasi ditutup."
+    "remindersSignIn": "Pengingat aktif selama aplikasi terbuka. Masuk untuk tetap menerimanya saat aplikasi ditutup.",
+    "onboardingTitle": "Atur sesukamu",
+    "onboardingDesc": "Pilih ukuran teks dan tampilan. Keduanya bisa diubah kapan saja di Pengaturan.",
+    "onboardingSample": "Seperti inilah catatanmu akan terlihat.",
+    "onboardingTheme": "Tema",
+    "onboardingMore": "Tema lainnya ada di Pengaturan.",
+    "onboardingStart": "Mulai",
+    "fontSmaller": "Perkecil teks",
+    "fontLarger": "Perbesar teks",
+    "loginNudgeAction": "Masuk",
+    "loginNudgeText": "agar pesanmu tidak hilang dalam 3 hari."
   }
 }

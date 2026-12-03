@@ -314,6 +314,10 @@
     "dueSoon": "即将到期",
     "remindersNote": "提醒仅在应用打开时有效。",
     "mainNavigation": "主导航",
+    "viewLayout": "视图",
+    "viewFocusClipboard": "仅显示剪贴板",
+    "viewFocusTodo": "仅显示待办",
+    "viewBoth": "并排显示两者",
     "secretNotSaved": "未保存到历史记录",
     "secretNotSavedDesc": "看起来像密码或密钥。",
     "savedToClipboard": "已保存到剪贴板",
@@ -359,6 +363,16 @@
     "cmdSaveClip": "保存到剪贴板",
     "cmdMascot": "显示或隐藏主题吉祥物",
     "remindersPushOn": "截止前 15 分钟会提醒你，即使应用已关闭。",
-    "remindersSignIn": "应用打开时会提醒。登录后，应用关闭时也能收到提醒。"
+    "remindersSignIn": "应用打开时会提醒。登录后，应用关闭时也能收到提醒。",
+    "onboardingTitle": "打造你的风格",
+    "onboardingDesc": "选择文字大小和外观，之后可随时在设置中更改。",
+    "onboardingSample": "你的笔记将会是这个样子。",
+    "onboardingTheme": "主题",
+    "onboardingMore": "更多主题可在设置中找到。",
+    "onboardingStart": "开始",
+    "fontSmaller": "缩小文字",
+    "fontLarger": "放大文字",
+    "loginNudgeAction": "登录",
+    "loginNudgeText": "，以免你的内容在 3 天后消失。"
   }
 }

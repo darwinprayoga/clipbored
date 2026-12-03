@@ -314,6 +314,10 @@
     "dueSoon": "Due soon",
     "remindersNote": "Reminders work while the app is open.",
     "mainNavigation": "Main navigation",
+    "viewLayout": "View",
+    "viewFocusClipboard": "Focus on clipboard",
+    "viewFocusTodo": "Focus on to-do",
+    "viewBoth": "Show both side by side",
     "secretNotSaved": "Not saved to history",
     "secretNotSavedDesc": "It looks like a password or key.",
     "savedToClipboard": "Saved to clipboard",
@@ -359,6 +363,16 @@
     "cmdSaveClip": "Save to clipboard",
     "cmdMascot": "Show or hide the theme mascot",
     "remindersPushOn": "You will be reminded 15 minutes before a deadline, even when the app is closed.",
-    "remindersSignIn": "Reminders work while the app is open. Sign in to also get them when it is closed."
+    "remindersSignIn": "Reminders work while the app is open. Sign in to also get them when it is closed.",
+    "onboardingTitle": "Make it yours",
+    "onboardingDesc": "Pick a text size and a look. You can change both any time in Settings.",
+    "onboardingSample": "This is how your notes will look.",
+    "onboardingTheme": "Theme",
+    "onboardingMore": "More themes are waiting in Settings.",
+    "onboardingStart": "Start",
+    "fontSmaller": "Smaller text",
+    "fontLarger": "Larger text",
+    "loginNudgeAction": "Sign in",
+    "loginNudgeText": "so your message doesn’t disappear in 3 days."
   }
 }

@@ -314,6 +314,10 @@
     "dueSoon": "Vence pronto",
     "remindersNote": "Los recordatorios funcionan con la app abierta.",
     "mainNavigation": "Navegación principal",
+    "viewLayout": "Vista",
+    "viewFocusClipboard": "Solo el portapapeles",
+    "viewFocusTodo": "Solo las tareas",
+    "viewBoth": "Mostrar ambos lado a lado",
     "secretNotSaved": "No guardado en el historial",
     "secretNotSavedDesc": "Parece una contraseña o una clave.",
     "savedToClipboard": "Guardado en el portapapeles",
@@ -359,6 +363,16 @@
     "cmdSaveClip": "Guardar en el portapapeles",
     "cmdMascot": "Mostrar u ocultar la mascota del tema",
     "remindersPushOn": "Recibirás un aviso 15 minutos antes de cada plazo, incluso con la app cerrada.",
-    "remindersSignIn": "Los recordatorios funcionan con la app abierta. Inicia sesión para recibirlos también con la app cerrada."
+    "remindersSignIn": "Los recordatorios funcionan con la app abierta. Inicia sesión para recibirlos también con la app cerrada.",
+    "onboardingTitle": "Hazlo tuyo",
+    "onboardingDesc": "Elige un tamaño de texto y un estilo. Puedes cambiarlos cuando quieras en Ajustes.",
+    "onboardingSample": "Así se verán tus notas.",
+    "onboardingTheme": "Tema",
+    "onboardingMore": "Hay más temas en Ajustes.",
+    "onboardingStart": "Empezar",
+    "fontSmaller": "Texto más pequeño",
+    "fontLarger": "Texto más grande",
+    "loginNudgeAction": "Inicia sesión",
+    "loginNudgeText": "para que tu mensaje no desaparezca en 3 días."
   }
 }
