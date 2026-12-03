@@ -147,7 +147,7 @@ test("store screenshots of the popup", async ({ context, sw, popupUrl }) => {
       [
         { id: "1", content: "https://www.prionation.io", ts: now - 0.1 * HOUR, pinned: true, source: "" },
         { id: "2", content: "Ship v2 on Friday. Send the invoice after the demo.", ts: now - 0.3 * HOUR, pinned: false, source: "https://mail.example.com" },
-        { id: "3", content: "#5865F2", ts: now - 0.8 * HOUR, pinned: false, source: "" },
+        { id: "3", content: "#F03A17", ts: now - 0.8 * HOUR, pinned: false, source: "" },
         { id: "4", content: "consult@prionation.io", ts: now - 2 * HOUR, pinned: false, source: "" },
         { id: "5", content: "Meeting notes: move the launch to Thursday", ts: now - 5 * HOUR, pinned: false, source: "https://docs.example.com" },
         { id: "6", content: "Order #48213 - arriving Tuesday", ts: now - 26 * HOUR, pinned: false, source: "" },

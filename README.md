@@ -41,7 +41,8 @@ A theme is a palette plus an optional `style` (`retro`, `cards`, `blueprint`) an
 
 `npx playwright test -c playwright.images.config.ts` regenerates the store screenshots (`public/ss*.png`) and the
 marketing images in `marketing/` from the real app. Convert `test-results/images/shots/og-1x.png` to
-`public/opengraph-image.jpg` for the share thumbnail.
+`public/opengraph-image.jpg` for the share thumbnail. `marketing/linkedin-thumbnail-1200x627.png` is the same picture at
+LinkedIn's link-preview size.
 
 ## Distribution (landing pages, extension, stores)
 

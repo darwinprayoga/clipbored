@@ -17,19 +17,19 @@ test("generate store listing images", async ({ browser, page }) => {
   fs.mkdirSync(STORE, { recursive: true });
   const logo = dataUri(path.join(PUBLIC, "logo.svg"));
   const icon = dataUri(path.join(PUBLIC, "icon-512x512.png"));
-  const capsule = (h: number) => prionationLogoSvg("#ffffff", "#08090d", h);
+  const capsule = (h: number) => prionationLogoSvg("#ffffff", "#120c09", h);
   const popupClips = dataUri(path.join(POPUP, "popup-clips-dark.png"));
   const popupTasks = dataUri(path.join(POPUP, "popup-tasks-dark.png"));
 
   // ---- raw app captures -------------------------------------------------------
   const desktopFile = path.join(SHOTS, "store-desktop.png");
-  await capture(browser, desktopFile, { theme: "prionation.io", width: 1280, height: 800, scale: 2, history: true });
+  await capture(browser, desktopFile, { theme: "paper cards", scheme: "light", width: 1280, height: 800, scale: 2, history: true });
   const desktop = dataUri(desktopFile);
 
   // Google Play phone screenshots: the real app at 1080x1920 (9:16)
   const phones: [string, Parameters<typeof capture>[2]][] = [
-    ["play-phone-1-clipboard-history.png", { theme: "prionation.io", width: 360, height: 640, scale: 3, history: true }],
-    ["play-phone-2-quick-add.png", { theme: "prionation.io", width: 360, height: 640, scale: 3, tab: "todo", quickAdd: "Call Evan tomorrow 4pm p1", fewTodos: true }],
+    ["play-phone-1-clipboard-history.png", { theme: "paper cards", scheme: "light", width: 360, height: 640, scale: 3, history: true }],
+    ["play-phone-2-quick-add.png", { theme: "paper cards", scheme: "light", width: 360, height: 640, scale: 3, tab: "todo", quickAdd: "Call Evan tomorrow 4pm p1", fewTodos: true }],
     ["play-phone-3-todo.png", { theme: "paper", width: 360, height: 640, scale: 3, tab: "todo" }],
     ["play-phone-4-theme-retro.png", { theme: "pocket color", width: 360, height: 640, scale: 3, history: true }],
     ["play-phone-5-theme-cards.png", { theme: "holo cards", width: 360, height: 640, scale: 3, tab: "todo" }],
@@ -38,30 +38,30 @@ test("generate store listing images", async ({ browser, page }) => {
   const phone = (i: number) => dataUri(path.join(STORE, phones[i][0]));
 
   // Microsoft Store / general desktop screenshot (1920x1080)
-  await capture(browser, path.join(STORE, "desktop-1920x1080.png"), { theme: "prionation.io", width: 1280, height: 720, scale: 1.5, history: true });
+  await capture(browser, path.join(STORE, "desktop-1920x1080.png"), { theme: "paper cards", scheme: "light", width: 1280, height: 720, scale: 1.5, history: true });
 
   // ---- building blocks ----------------------------------------------------------
   const css = `<style>${BASE_CSS}
     h1{font-weight:800;letter-spacing:-.02em;line-height:1.05}
-    .sub{color:#c3c6d1;line-height:1.4}
-    .popup{border-radius:14px;border:1px solid #2e3350;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.9),0 0 0 6px rgba(88,101,242,.12)}
+    .sub{color:#d5c8ba;line-height:1.4}
+    .popup{border-radius:14px;border:1px solid #4a3526;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.9),0 0 0 6px rgba(240,58,23,.12)}
     .popup img{display:block;width:100%}
-    .menu{background:#1b1e2b;border:1px solid #2e3350;border-radius:10px;padding:6px;font-size:15px;box-shadow:0 30px 60px -20px rgba(0,0,0,.9);width:330px}
-    .menu div{padding:8px 12px;border-radius:6px;color:#c3c6d1;display:flex;gap:10px;align-items:center}
-    .menu .on{background:#5865f2;color:#fff;font-weight:600}
-    .menu hr{border:0;border-top:1px solid #2e3350;margin:6px 0}
-    .doc{background:#0d111c;border:1px solid #1f2230;border-radius:14px;padding:28px 30px;font-size:18px;line-height:1.6;color:#c3c6d1}
-    mark{background:#3a45b8;color:#fff;border-radius:3px;padding:1px 2px}
+    .menu{background:#241811;border:1px solid #4a3526;border-radius:10px;padding:6px;font-size:15px;box-shadow:0 30px 60px -20px rgba(0,0,0,.9);width:330px}
+    .menu div{padding:8px 12px;border-radius:6px;color:#d5c8ba;display:flex;gap:10px;align-items:center}
+    .menu .on{background:#dd3311;color:#fff;font-weight:600}
+    .menu hr{border:0;border-top:1px solid #4a3526;margin:6px 0}
+    .doc{background:#1b130e;border:1px solid #3a2a1e;border-radius:14px;padding:28px 30px;font-size:18px;line-height:1.6;color:#d5c8ba}
+    mark{background:#b3260a;color:#fff;border-radius:3px;padding:1px 2px}
   </style>`;
   const hero = (w: number, h: number, eyebrow: string, title: string, sub: string, right: string, opts: { titleSize?: number; textWidth?: number } = {}) => `${css}
   <div class="stage" style="width:${w}px;height:${h}px">
     <div style="position:absolute;left:${Math.round(w * 0.055)}px;top:${Math.round(h * 0.11)}px;width:${opts.textWidth ?? Math.round(w * 0.43)}px">
       <img src="${logo}" style="width:${Math.round(w * 0.17)}px;display:block">
-      <div class="pixel" style="font-size:${Math.max(9, Math.round(w / 116))}px;color:#8f98ff;margin-top:${Math.round(h * 0.07)}px">[ ${eyebrow} ]</div>
+      <div class="pixel" style="font-size:${Math.max(9, Math.round(w / 116))}px;color:#eba300;margin-top:${Math.round(h * 0.07)}px">[ ${eyebrow} ]</div>
       <h1 style="font-size:${opts.titleSize ?? Math.round(w / 22)}px;margin-top:14px">${title}</h1>
       <p class="sub" style="font-size:${Math.round(w / 58)}px;margin-top:18px">${sub}</p>
     </div>
-    <div style="position:absolute;left:${Math.round(w * 0.055)}px;bottom:${Math.round(h * 0.07)}px;display:flex;align-items:center;gap:10px;color:#babbbe;font-size:${Math.round(w / 85)}px;font-weight:500">
+    <div style="position:absolute;left:${Math.round(w * 0.055)}px;bottom:${Math.round(h * 0.07)}px;display:flex;align-items:center;gap:10px;color:#c9b8a6;font-size:${Math.round(w / 85)}px;font-weight:500">
       <span>clip.prionation.io</span><span style="opacity:.4">·</span><span>by</span>${capsule(Math.round(w / 50))}
     </div>
     ${right}
@@ -103,7 +103,7 @@ test("generate store listing images", async ({ browser, page }) => {
   <div class="stage" style="width:440px;height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center">
     <img src="${icon}" style="width:84px;height:84px">
     <img src="${logo}" style="width:210px">
-    <div style="font-size:17px;font-weight:600;color:#c3c6d1">Clipboard history &amp; to-do</div>
+    <div style="font-size:17px;font-weight:600;color:#d5c8ba">Clipboard history &amp; to-do</div>
   </div>`);
 
   await compose(page, path.join(STORE, "chrome-marquee-1400x560.png"), 1400, 560, 1, hero(1400, 560, "browser extension",

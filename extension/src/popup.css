@@ -1,23 +1,23 @@
 :root {
   color-scheme: dark light;
-  --bg: #08090d;
-  --card: #0d111c;
-  --border: #1f2230;
+  --bg: #120c09;
+  --card: #1b130e;
+  --border: #3a2a1e;
   --text: #ffffff;
-  --sub: #9a9da6;
-  --main: #5865f2;
-  --main-hover: #6d79f5;
+  --sub: #a89a8c;
+  --main: #dd3311;
+  --main-hover: #f03a17;
   --danger: #f87171;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #ffffff;
-    --card: #f6f7fb;
-    --border: #e2e4ee;
-    --text: #111827;
-    --sub: #5b6072;
-    --main: #4752c4;
-    --main-hover: #3c46a8;
+    --bg: #fffdf7;
+    --card: #f6f1e6;
+    --border: #e4dccb;
+    --text: #17110d;
+    --sub: #6b5d50;
+    --main: #c92b0c;
+    --main-hover: #b3260a;
     --danger: #b91c1c;
   }
 }

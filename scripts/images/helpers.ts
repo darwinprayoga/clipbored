@@ -29,10 +29,10 @@ export const seed = (theme: string, opts: { history?: boolean; tab?: "clipboard"
     desktopView: opts.view ?? "both",
     clipboardEditMode: false,
     clipboardShowHistory: !!opts.history,
-    clipboardText: "Launch checklist\n\n- Send the invoice after the demo\n- Share the staging link with the team\n- Post the changelog\n\nBrand blue #5865F2",
+    clipboardText: "Launch checklist\n\n- Send the invoice after the demo\n- Share the staging link with the team\n- Post the changelog\n\nBrand red #F03A17",
     clipboardHistory: [
       { id: "h1", content: "https://www.prionation.io", timestamp: now - 0.2 * HOUR, type: "text", pinned: true, tags: ["links"] },
-      { id: "h2", content: "#5865F2", timestamp: now - 0.6 * HOUR, type: "text", tags: ["brand"] },
+      { id: "h2", content: "#F03A17", timestamp: now - 0.6 * HOUR, type: "text", tags: ["brand"] },
       { id: "h3", content: "Ship v2 on Friday. Send the invoice after demo.", timestamp: now - 1.5 * HOUR, type: "text", tags: ["work"] },
       { id: "h4", content: "consult@prionation.io", timestamp: now - 3 * HOUR, type: "text" },
       { id: "h5", content: "Meeting notes: move the launch to Thursday", timestamp: now - 5 * HOUR, type: "text", tags: ["work"] },
@@ -151,18 +151,30 @@ export async function compose(page: Page, file: string, width: number, height: n
   await context.close();
 }
 
+// The composed images share the landing page's night forest: its star and pine
+// tiles are read from the landing stylesheet so the two never drift apart.
+const landingCss = fs.readFileSync(path.join(ROOT, "components/marketing/landing.css"), "utf8");
+const tile = (selector: string) => {
+  const at = landingCss.indexOf(selector);
+  const found = at < 0 ? null : /url\("data:image\/svg\+xml,[^"]+"\)/.exec(landingCss.slice(at));
+  if (!found) throw new Error(`No image tile found for ${selector} in landing.css`);
+  return found[0];
+};
+const STARS = tile(".ld-hero-sky {");
+const PINES = tile(".ld-hero-trees {");
+
 export const BASE_CSS = `
   *{box-sizing:border-box;margin:0;padding:0}
-  .stage{position:relative;overflow:hidden;background:#08090d;color:#fff;font-family:var(--font-brand),system-ui,sans-serif;
-    background-image:radial-gradient(60% 70% at 78% 40%,rgba(88,101,242,.28),transparent 70%),radial-gradient(40% 50% at 8% 100%,rgba(255,122,0,.14),transparent 70%),
-      linear-gradient(rgba(88,101,242,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(88,101,242,.16) 1px,transparent 1px),
-      linear-gradient(rgba(88,101,242,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(88,101,242,.06) 1px,transparent 1px);
-    background-size:auto,auto,160px 160px,160px 160px,32px 32px,32px 32px}
+  .stage{position:relative;isolation:isolate;overflow:hidden;background-color:#120c09;color:#fff;font-family:var(--font-brand),system-ui,sans-serif;
+    background-image:${STARS},radial-gradient(60% 70% at 78% 40%,rgba(240,58,23,.26),transparent 70%),radial-gradient(40% 50% at 8% 100%,rgba(235,163,0,.12),transparent 70%),
+      linear-gradient(to bottom,#0a0705 0%,#1d100a 48%,#3a1c0f 82%,#140c08 100%);
+    background-size:288px 144px,auto,auto,auto}
+  .stage::before{content:"";position:absolute;z-index:-1;inset:auto 0 0 0;height:46%;background:${PINES} 0 100%/auto 100% repeat-x}
   .pixel{font-family:var(--font-pixel-title),monospace;text-transform:uppercase;letter-spacing:.08em}
-  .chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #2a2f45;background:rgba(13,17,28,.85);border-radius:999px;padding:8px 14px;font-weight:600;white-space:nowrap}
-  .chip i{width:8px;height:8px;border-radius:50%;background:#5865f2;display:inline-block}
-  .phone{border-radius:30px;border:6px solid #1b1e2b;background:#000;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px #2e3350}
+  .chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #4a3526;background:rgba(27,19,14,.88);border-radius:999px;padding:8px 14px;font-weight:600;white-space:nowrap}
+  .chip i{width:8px;height:8px;border-radius:50%;background:#eba300;display:inline-block}
+  .phone{border-radius:30px;border:6px solid #2a1c13;background:#000;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px #4a3526}
   .phone img,.screen img{display:block;width:100%}
-  .screen{border-radius:14px;border:1px solid #2e3350;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.9)}
-  .label{font-size:13px;color:#babbbe;text-align:center;margin-top:10px;font-weight:600}
+  .screen{border-radius:14px;border:1px solid #4a3526;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.9)}
+  .label{font-size:13px;color:#c9b8a6;text-align:center;margin-top:10px;font-weight:600}
 `;
