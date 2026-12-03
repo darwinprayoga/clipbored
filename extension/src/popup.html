@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clipbored</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="icons/icon-48.png" alt="" width="24" height="24" />
+        <span>Clipbored</span>
+      </div>
+      <a id="open-app" class="btn ghost" href="https://clip.prionation.io/?utm_source=extension" target="_blank" rel="noopener" data-i18n="openApp">Open app</a>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button id="tab-clips" role="tab" aria-selected="true" aria-controls="panel-clips" data-i18n="tabClips">Clips</button>
+      <button id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1">
+        <span data-i18n="tabTasks">Tasks</span><span id="task-count" class="count" hidden></span>
+      </button>
+    </div>
+
+    <section id="panel-clips" role="tabpanel" aria-labelledby="tab-clips">
+      <div class="row">
+        <input id="clip-search" type="search" data-i18n-placeholder="searchClips" data-i18n-label="searchClips" placeholder="Search clips" aria-label="Search clips" />
+        <button id="save-clipboard" class="btn primary" data-i18n="saveClipboard">Save clipboard</button>
+      </div>
+      <ul id="clip-list" class="list"></ul>
+      <p id="clip-empty" class="empty" hidden></p>
+    </section>
+
+    <section id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+      <form id="task-form" class="row">
+        <input id="task-input" type="text" maxlength="500" data-i18n-placeholder="addTask" data-i18n-label="addTask" placeholder="Add a task" aria-label="Add a task" />
+        <button class="btn primary" type="submit" data-i18n="add">Add</button>
+      </form>
+      <ul id="task-list" class="list"></ul>
+      <p id="task-empty" class="empty" hidden data-i18n="emptyTasks">No tasks yet.</p>
+    </section>
+
+    <details class="settings">
+      <summary data-i18n="settings">Settings</summary>
+      <label><input id="set-capture" type="checkbox" /> <span data-i18n="captureOnOpen">Save what I copied when I open this window</span></label>
+      <label><input id="set-secrets" type="checkbox" /> <span data-i18n="skipSecrets">Skip passwords and keys</span></label>
+      <div class="row end">
+        <button id="export" class="btn ghost" data-i18n="exportData">Export</button>
+        <button id="clear-clips" class="btn ghost danger" data-i18n="clearUnpinned">Clear unpinned clips</button>
+      </div>
+      <p class="note" data-i18n="privacyNote">Everything stays in this browser. Nothing is sent anywhere unless you press “Send to app”.</p>
+    </details>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="lib.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -274,6 +274,7 @@
     "requestFailed": "Could not send request",
     "requestAlreadyOpen": "You already have an open request",
     "premiumBenefits": "Premium gives you cloud sync: your clipboard, history, to-dos and themes are stored on our servers and available on all your devices.",
+    "premiumNotInApp": "Premium cannot be bought in this app.",
     "requestStatusTitle": "Premium request",
     "statusPendingPayment": "Awaiting payment",
     "statusReceiptSubmitted": "Under review",

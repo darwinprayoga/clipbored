@@ -274,6 +274,7 @@
     "requestFailed": "Gagal mengirim permintaan",
     "requestAlreadyOpen": "Anda sudah memiliki permintaan yang sedang berjalan",
     "premiumBenefits": "Premium memberi Anda sinkronisasi cloud: clipboard, riwayat, to-do, dan tema Anda disimpan di server kami dan tersedia di semua perangkat Anda.",
+    "premiumNotInApp": "Premium tidak dapat dibeli di aplikasi ini.",
     "requestStatusTitle": "Permintaan Premium",
     "statusPendingPayment": "Menunggu pembayaran",
     "statusReceiptSubmitted": "Sedang ditinjau",

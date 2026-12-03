@@ -43,6 +43,23 @@ A theme is a palette plus an optional `style` (`retro`, `cards`, `blueprint`) an
 marketing images in `marketing/` from the real app. Convert `test-results/images/shots/og-1x.png` to
 `public/opengraph-image.jpg` for the share thumbnail.
 
+## Distribution (landing pages, extension, stores)
+
+- **Landing pages**: `/about` (English), `/id` (Bahasa Indonesia) and `/online-clipboard`, one component
+  (`components/marketing/landing.tsx`) with the text in `data/landing.ts`. English is the default;
+  `middleware.ts` sends a first-time visitor whose device asks for Indonesian from `/about` to `/id`, and the
+  EN / ID switch stores the choice in the `landingLang` cookie. Landing images: `public/landing/`
+  (`scripts/images/landing.gen.ts`).
+- **Browser extension**: source in `extension/src` (plain JavaScript, no bundler). `node extension/build.mjs`
+  writes the Chrome/Edge and Firefox builds and zips to `extension/dist/`. Tests:
+  `npx playwright test -c playwright.extension.config.ts` (also produces the popup screenshots).
+- **Store images**: `scripts/images/store.gen.ts` writes `marketing/store/` (run with the images config above,
+  after the extension tests so the popup screenshots exist).
+- **Store links**: fill `data/store-links.ts` when a listing is live; the landing pages then show it.
+- **Google Play build**: inside the Android app (`io.prionation.clip`) the upgrade screens are hidden
+  (`lib/store-build.ts`), as Play's payment rules require.
+- Listing text for every store and launch site: `todo/listings-*.md`. Plan and checklist: `todo/distribute-plan.md`.
+
 ## Push reminders (app closed)
 
 Signed-in users who turn reminders on get a Web Push 15 minutes before a deadline, even with the app closed.

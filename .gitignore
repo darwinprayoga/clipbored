@@ -31,3 +31,6 @@ next-env.d.ts
 # tests
 /playwright-report/
 /test-results/
+
+# browser extension builds
+/extension/dist/

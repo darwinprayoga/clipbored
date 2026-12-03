@@ -274,6 +274,7 @@
     "requestFailed": "No se pudo enviar la solicitud",
     "requestAlreadyOpen": "Ya tienes una solicitud abierta",
     "premiumBenefits": "Premium te da sincronización en la nube: tu portapapeles, historial, tareas y temas se guardan en nuestros servidores y están disponibles en todos tus dispositivos.",
+    "premiumNotInApp": "Premium no se puede comprar en esta aplicación.",
     "requestStatusTitle": "Solicitud Premium",
     "statusPendingPayment": "Pendiente de pago",
     "statusReceiptSubmitted": "En revisión",

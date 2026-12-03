@@ -274,6 +274,7 @@
     "requestFailed": "无法发送申请",
     "requestAlreadyOpen": "您已有一个进行中的申请",
     "premiumBenefits": "高级版提供云同步：您的剪贴板、历史记录、待办事项和主题会存储在我们的服务器上，并可在所有设备上使用。",
+    "premiumNotInApp": "无法在此应用内购买高级版。",
     "requestStatusTitle": "高级版申请",
     "statusPendingPayment": "等待付款",
     "statusReceiptSubmitted": "审核中",

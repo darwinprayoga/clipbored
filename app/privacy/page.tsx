@@ -44,6 +44,31 @@ export default function PrivacyPage() {
         account, which removes your account and everything stored for it on the server.
       </p>
 
+      <h2 id="delete-account" className="text-lg font-medium pt-2">
+        Delete your Clipbored account and data
+      </h2>
+      <p>
+        To delete your Clipbored account (app by PRIONATION.io): open Clipbored, sign in, go to
+        Profile &gt; Data and choose Delete account. This removes your account and everything
+        stored for it on our server. Data kept only in your browser is removed by resetting
+        the app in Profile &gt; Data, or by clearing the site data in your browser.
+      </p>
+      <p>
+        If you cannot sign in, email{" "}
+        <a className="underline" href="mailto:consult@prionation.io?subject=Delete%20my%20Clipbored%20account">
+          consult@prionation.io
+        </a>{" "}
+        from the address of your account and we will delete it within 30 days.
+      </p>
+
+      <h2 className="text-lg font-medium pt-2">Browser extension</h2>
+      <p>
+        The Clipbored browser extension stores the clips and tasks you save in the browser
+        where it is installed. It does not collect or send any data. Text leaves the
+        extension only when you press &ldquo;Send to the Clipbored app&rdquo;, which opens
+        this website with that text.
+      </p>
+
       <h2 className="text-lg font-medium pt-2">What we do not do</h2>
       <p>We do not sell your data and we do not show ads.</p>
     </main>

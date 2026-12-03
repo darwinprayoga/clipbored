@@ -118,7 +118,11 @@ export default function Home() {
     if (!shared && !action) return;
 
     window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-    if (shared) {
+    if (action === "new-task" && shared) {
+      // The browser extension hands a task over with its name filled in
+      emitCommand("nav:todo");
+      emitCommand("todo:new", { text: shared.slice(0, 500) });
+    } else if (shared) {
       emitCommand("nav:clipboard");
       emitCommand("clipboard:set", { text: shared });
     } else if (action === "new-task") {

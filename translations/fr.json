@@ -274,6 +274,7 @@
     "requestFailed": "Impossible d'envoyer la demande",
     "requestAlreadyOpen": "Vous avez déjà une demande en cours",
     "premiumBenefits": "Premium offre la synchronisation cloud : votre presse-papiers, historique, tâches et thèmes sont stockés sur nos serveurs et disponibles sur tous vos appareils.",
+    "premiumNotInApp": "Premium ne peut pas être acheté dans cette application.",
     "requestStatusTitle": "Demande Premium",
     "statusPendingPayment": "En attente de paiement",
     "statusReceiptSubmitted": "En cours d'examen",

@@ -7,6 +7,7 @@ import { getMyRequests } from "@/utils/subscription-utils";
 import type { SubscriptionRequest } from "@/types/subscription";
 import { UpgradeButton, UpgradeModal } from "./upgrade-modal";
 import { RequestStatusCard } from "./request-status-card";
+import { isPlayStoreApp } from "@/lib/store-build";
 
 /**
  * Non-premium block: what premium gives, the user's latest request (if any)
@@ -36,6 +37,17 @@ export function PremiumSection() {
   }, [load, refreshProfile]);
 
   const showButton = !request || request.status === "cancelled";
+
+  // Google Play build: nothing that sells or explains a payment (see lib/store-build.ts)
+  if (isPlayStoreApp()) {
+    return (
+      <div data-testid="premium-play-notice">
+        <h4 className="text-sm font-medium">{t("premiumStatus")}</h4>
+        <p className="text-xs text-muted-foreground">{t("noActiveSubscription")}</p>
+        <p className="text-xs text-muted-foreground mt-1">{t("premiumNotInApp")}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
