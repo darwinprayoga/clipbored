@@ -60,7 +60,7 @@ export function ClipboardContent({
   };
 
   return (
-    <div className="flex-1 p-4 relative h-full">
+    <div className="flex-1 p-3 relative h-full sm:p-4">
       {currentImage ? (
         <div className="h-full flex items-center justify-center overflow-auto">
           <img

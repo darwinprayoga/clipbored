@@ -78,7 +78,7 @@ export function SettingsDrawer() {
         <Button
           variant="ghost"
           size="icon"
-          className="h-10 w-10 text-primary"
+          className="h-9 w-9 text-primary sm:h-10 sm:w-10"
           aria-label={t("settings")}
         >
           <Settings className="h-5 w-5" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function SettingsDrawer() {
           <Tabs
             value={activeTab}
             onValueChange={handleTabChange}
-            className="min-h-0 flex-1 overflow-y-auto px-4"
+            className="min-h-0 flex-1 overflow-y-auto px-3 sm:px-4"
           >
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="themes">

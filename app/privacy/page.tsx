@@ -4,20 +4,20 @@ export const metadata = { title: "Privacy - Clipbored" };
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 space-y-4 text-sm leading-relaxed">
+    <main className="mx-auto max-w-2xl px-4 py-6 space-y-3 sm:py-10 sm:space-y-4 text-sm leading-relaxed">
       <Link href="/" className="underline">
         &larr; Back to Clipbored
       </Link>
-      <h1 className="text-2xl font-semibold">Privacy</h1>
+      <h1 className="text-xl font-semibold sm:text-2xl">Privacy</h1>
       <p>Last updated: December 2026. This is a plain-English summary of what Clipbored does with your data.</p>
 
-      <h2 className="text-lg font-medium pt-2">Without an account</h2>
+      <h2 className="text-base font-medium pt-2 sm:text-lg">Without an account</h2>
       <p>
         Your clipboard text, history, todos and settings are stored in your browser on this
         device only. Nothing is sent to our servers.
       </p>
 
-      <h2 className="text-lg font-medium pt-2">With an account</h2>
+      <h2 className="text-base font-medium pt-2 sm:text-lg">With an account</h2>
       <p>
         If you sign in with Google, we receive your email address, name and profile picture
         from Google and store them with your account, together with the username you choose.
@@ -38,13 +38,13 @@ export default function PrivacyPage() {
         Google, Apple or Mozilla).
       </p>
 
-      <h2 className="text-lg font-medium pt-2">Your controls</h2>
+      <h2 className="text-base font-medium pt-2 sm:text-lg">Your controls</h2>
       <p>
         In Profile &gt; Data you can export a backup, delete your cloud data, or delete your
         account, which removes your account and everything stored for it on the server.
       </p>
 
-      <h2 id="delete-account" className="text-lg font-medium pt-2">
+      <h2 id="delete-account" className="text-base font-medium pt-2 sm:text-lg">
         Delete your Clipbored account and data
       </h2>
       <p>
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
         from the address of your account and we will delete it within 30 days.
       </p>
 
-      <h2 className="text-lg font-medium pt-2">Browser extension</h2>
+      <h2 className="text-base font-medium pt-2 sm:text-lg">Browser extension</h2>
       <p>
         The Clipbored browser extension stores the clips and tasks you save in the browser
         where it is installed. It does not collect or send any data. Text leaves the
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
         this website with that text.
       </p>
 
-      <h2 className="text-lg font-medium pt-2">What we do not do</h2>
+      <h2 className="text-base font-medium pt-2 sm:text-lg">What we do not do</h2>
       <p>We do not sell your data and we do not show ads.</p>
     </main>
   );

@@ -81,7 +81,7 @@ export function PwaDrawer() {
           <button
             type="button"
             aria-label={t("installApp")}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
+            className="flex h-9 w-9 shrink-0 sm:h-10 sm:w-10 items-center justify-center rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
           >
             <Download className="h-5 w-5 text-primary" aria-hidden="true" />
           </button>

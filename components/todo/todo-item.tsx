@@ -165,7 +165,7 @@ export function TodoItemComponent({
   return (
     <tr className={`border-b border-muted ${isSelected ? "bg-muted/50" : ""}`}>
       {showSelection && (
-        <td className="py-2 align-top text-center">
+        <td className="py-1.5 sm:py-2 align-top text-center">
           <Checkbox
             checked={isSelected}
             onCheckedChange={onToggleSelection}
@@ -173,7 +173,7 @@ export function TodoItemComponent({
           />
         </td>
       )}
-      <td className="py-2 align-top">
+      <td className="py-1.5 sm:py-2 align-top">
         {editingField === "priority" ? (
           <Input
             value={editValue}
@@ -199,7 +199,7 @@ export function TodoItemComponent({
           </div>
         )}
       </td>
-      <td className="py-2 align-top">
+      <td className="py-1.5 sm:py-2 align-top">
         <div className="flex flex-col gap-1">
           {editingField === "text" ? (
             <textarea
@@ -211,14 +211,14 @@ export function TodoItemComponent({
               }}
               onBlur={saveEditing}
               onKeyDown={handleEditKeyDown}
-              className="w-full min-h-[24px] p-1 rounded border border-input bg-transparent text-sm resize-none overflow-hidden"
+              className="w-full min-h-[24px] p-1 rounded border border-input bg-transparent text-base sm:text-sm resize-none overflow-hidden"
               autoFocus
               rows={1}
               ref={textareaRef}
             />
           ) : (
             <div
-              className={`cursor-pointer hover:bg-muted rounded px-1 break-words whitespace-pre-wrap ${
+              className={`cursor-pointer hover:bg-muted rounded px-1 text-sm sm:text-base break-words whitespace-pre-wrap ${
                 !todo.text && "text-muted-foreground"
               }`}
               onClick={() => startEditing("text", todo.text)}
@@ -246,7 +246,7 @@ export function TodoItemComponent({
           />
         </div>
       </td>
-      <td className="py-2 text-right align-top">
+      <td className="py-1.5 sm:py-2 text-right align-top">
         <div className="flex flex-col items-end gap-1">
           {activeTab === "active" ? (
             <div className="flex justify-end gap-1">

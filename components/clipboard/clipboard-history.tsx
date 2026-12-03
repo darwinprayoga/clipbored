@@ -385,7 +385,7 @@ export function ClipboardHistory({
                 id="history-retention"
                 value={retention}
                 onChange={(e) => onRetentionChange(e.target.value as Retention)}
-                className="h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--main-color)]"
+                className="h-10 w-full rounded-md border border-input bg-transparent px-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--main-color)]"
               >
                 {RETENTION_OPTIONS.map((option) => (
                   <option key={option} value={option}>

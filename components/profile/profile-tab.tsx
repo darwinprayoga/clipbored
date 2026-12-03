@@ -119,7 +119,7 @@ export function ProfileTab({
       {user.uid ? (
         <div className="pb-0">
           <div className="flex justify-center mb-6">
-            <Avatar className="h-20 w-20">
+            <Avatar className="h-20 w-20 sm:h-20 sm:w-20">
               <AvatarImage src={user.image} />
               <AvatarFallback className="text-2xl bg-primary text-white">
                 {user.username

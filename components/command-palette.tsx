@@ -196,7 +196,7 @@ export function CommandPalette() {
         aria-label={t("commandPalette")}
         title={`${t("commandPalette")} (Ctrl/⌘ K)`}
         data-testid="palette-trigger"
-        className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-2.5 text-primary hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)] lg:border lg:px-3"
+        className="flex h-9 shrink-0 sm:h-10 items-center justify-center gap-2 rounded-md px-2.5 text-primary hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)] lg:border lg:px-3"
       >
         <Search className="h-5 w-5 lg:h-4 lg:w-4" aria-hidden="true" />
         <span className="hidden text-sm text-muted-foreground lg:inline">{t("commandPaletteShort")}</span>

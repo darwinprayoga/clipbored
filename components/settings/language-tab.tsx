@@ -10,7 +10,7 @@ export function LanguageTab() {
 
   return (
     <>
-      <DrawerHeader className="mb-4 px-0">
+      <DrawerHeader className="mb-4 px-0 sm:px-0">
         <DrawerTitle>{t("languageSettings")}</DrawerTitle>
         <DrawerDescription>{t("chooseLanguage")}</DrawerDescription>
       </DrawerHeader>

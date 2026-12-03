@@ -452,7 +452,7 @@ export default function Todo() {
         <Button
           variant="ghost"
           size="icon"
-          className={`h-10 w-10 shrink-0 ${remindersOn ? "text-primary" : "text-muted-foreground"}`}
+          className={`h-9 w-9 shrink-0 sm:h-10 sm:w-10 ${remindersOn ? "text-primary" : "text-muted-foreground"}`}
           onClick={() => void toggleReminders()}
           aria-pressed={remindersOn}
           aria-label={remindersOn ? t("remindersOn") : t("remindMe")}
@@ -503,7 +503,7 @@ export default function Todo() {
                   }}
                   aria-label={t("enterTask")}
                   placeholder={t("enterTask")}
-                  className="flex-1 min-h-[36px] p-2 rounded-md border border-input bg-transparent text-sm resize-none overflow-hidden focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="flex-1 min-h-[36px] p-2 rounded-md border border-input bg-transparent text-base sm:text-sm resize-none overflow-hidden focus:outline-none focus:ring-1 focus:ring-ring"
                   rows={1}
                 />
                 <div className="flex gap-2">

@@ -80,7 +80,7 @@ export function TodoEtaDialog({
               type="time"
               value={selectedTime}
               onChange={(e) => setSelectedTime(e.target.value)}
-              className="flex h-10 w-max rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+              className="flex h-10 w-max rounded-md border border-input bg-transparent px-3 py-2 text-base sm:text-sm"
             />
           </div>
         </div>

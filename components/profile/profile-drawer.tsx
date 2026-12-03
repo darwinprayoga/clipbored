@@ -298,7 +298,7 @@ export function ProfileDrawer() {
         <Button
           variant="ghost"
           size="icon"
-          className="h-10 w-10 rounded-full"
+          className="h-9 w-9 rounded-full sm:h-10 sm:w-10"
           aria-label={t("profile")}
           data-testid="profile-trigger"
         >
@@ -349,7 +349,7 @@ export function ProfileDrawer() {
           <Tabs
             value={activeTab}
             onValueChange={handleTabChange}
-            className="px-4"
+            className="px-3 sm:px-4"
           >
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="profile">{t("profile")}</TabsTrigger>

@@ -21,6 +21,7 @@ import { useDueCount } from "@/hooks/use-due-count";
 import { ThemeMascot } from "@/components/theme-mascot";
 import { ThemeEffects } from "@/components/theme-effects";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { OnboardingDialog } from "@/components/onboarding-dialog";
 import { LoginNudge } from "@/components/login-nudge";
 
@@ -103,6 +104,8 @@ export default function Home() {
   useCommand("view:both", () => handleViewChange("both"));
   useCommand("open:info", () => setInfoDrawerOpen(true));
   const dueCount = useDueCount();
+  // Phones: the top bar and the tab bar give way to the page while scrolling down
+  const { rootProps: chromeProps, barProps: chromeBar } = useScrollChrome();
 
   // Launch URLs: text shared into the installed app (Web Share Target) and
   // app-icon shortcuts. The query is consumed once and removed from the URL.
@@ -151,9 +154,15 @@ export default function Home() {
   );
 
   return (
-    <main className="flex min-h-dvh flex-col items-center p-4 pb-24 md:p-8 md:pb-28 lg:pb-8">
+    <main
+      {...chromeProps}
+      className="group/shell flex min-h-dvh flex-col items-center px-3 pb-24 pt-3 sm:p-4 sm:pb-24 md:p-8 md:pb-28 lg:pb-8"
+    >
       {/* Top bar */}
-      <div className="w-full max-w-2xl lg:max-w-6xl flex justify-between items-center gap-2 mb-4 lg:mb-6">
+      <div
+        {...chromeBar}
+        className="top-bar flex w-full max-w-2xl items-center justify-between gap-2 mb-2 sm:mb-4 lg:mb-6 lg:max-w-6xl max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:bg-[var(--app-background)] max-lg:py-1 max-lg:transition-transform max-lg:duration-300 max-lg:ease-out motion-reduce:transition-none max-lg:group-data-[chrome=hidden]/shell:-translate-y-full"
+      >
         <button
           type="button"
           aria-label={t("openAppInfo")}
@@ -165,7 +174,7 @@ export default function Home() {
             alt=""
             width={180}
             height={43.92}
-            className="logo-image h-auto w-[132px] sm:w-[180px]"
+            className="logo-image h-auto w-[120px] sm:w-[180px]"
           />
         </button>
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -282,8 +291,9 @@ export default function Home() {
 
           {/* Bottom tab bar: the two destinations sit in thumb reach */}
           <nav
+            {...chromeBar}
             aria-label={t("mainNavigation")}
-            className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t bg-[var(--app-background)] pb-[env(safe-area-inset-bottom)]"
+            className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t bg-[var(--app-background)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out motion-reduce:transition-none group-data-[chrome=hidden]/shell:translate-y-full"
           >
             <Tabs
               value={activeTab}
@@ -296,7 +306,7 @@ export default function Home() {
                 <TabsTrigger
                   value="clipboard"
                   aria-controls={undefined}
-                  className="bottom-nav-tab min-h-12 flex-col gap-0.5 text-xs text-muted-foreground data-[state=active]:bg-muted data-[state=active]:text-[var(--main-color)] data-[state=active]:shadow-none"
+                  className="bottom-nav-tab min-h-12 flex-col gap-0.5 text-[11px] text-muted-foreground sm:text-xs data-[state=active]:bg-muted data-[state=active]:text-[var(--main-color)] data-[state=active]:shadow-none"
                 >
                   <ClipboardIcon className="h-5 w-5" aria-hidden="true" />
                   {t("clipboard")}
@@ -304,7 +314,7 @@ export default function Home() {
                 <TabsTrigger
                   value="todo"
                   aria-controls={undefined}
-                  className="bottom-nav-tab min-h-12 flex-col gap-0.5 text-xs text-muted-foreground data-[state=active]:bg-muted data-[state=active]:text-[var(--main-color)] data-[state=active]:shadow-none"
+                  className="bottom-nav-tab min-h-12 flex-col gap-0.5 text-[11px] text-muted-foreground sm:text-xs data-[state=active]:bg-muted data-[state=active]:text-[var(--main-color)] data-[state=active]:shadow-none"
                 >
                   <span className="relative">
                     <ListTodo className="h-5 w-5" aria-hidden="true" />
