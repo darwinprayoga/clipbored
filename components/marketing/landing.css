@@ -5,21 +5,16 @@
    reach in and these rules do not leak out. */
 .ld {
   --ld-paper: #f6f4ec;
-  --ld-ink: #0b0c12;
-  --ld-soft: rgba(11, 12, 18, 0.68);
-  --ld-faint: rgba(11, 12, 18, 0.48);
-  --ld-brand: #5865f2;
-  /* the same indigo, dark enough for small text on paper */
-  --ld-brand-ink: #3b46cf;
-  --ld-night: #08090d;
-  --ld-night-card: #0d111c;
-  --ld-night-line: #2a2f45;
+  --ld-ink: #17110d;
+  --ld-soft: rgba(23, 17, 13, 0.68);
+  --ld-faint: rgba(23, 17, 13, 0.48);
+  --ld-brand: #dd3311;
+  /* the axe red, dark enough for small text on paper */
+  --ld-brand-ink: #b3260a;
+  --ld-night: #120c09;
+  --ld-night-card: #1b130e;
+  --ld-night-line: #4a3526;
   --ld-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* the blueprint grid used on dark surfaces */
-  --ld-grid:
-    linear-gradient(rgba(88, 101, 242, 0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(88, 101, 242, 0.16) 1px, transparent 1px),
-    linear-gradient(rgba(88, 101, 242, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(88, 101, 242, 0.06) 1px, transparent 1px);
-  --ld-grid-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
   position: relative;
   min-height: 100dvh;
   overflow-x: clip;
@@ -69,7 +64,7 @@
   z-index: 50;
   border: 2px solid var(--ld-night-line);
   border-radius: 10px;
-  background: rgba(13, 17, 28, 0.94);
+  background: rgba(27, 19, 14, 0.94);
   box-shadow: 4px 4px 0 var(--ld-brand);
   color: #fff;
 }
@@ -111,7 +106,7 @@
   min-height: 28px;
   padding: 0 7px;
   border-radius: 3px;
-  color: #9a9da6;
+  color: #a89a8c;
 }
 .ld-nav .ld-lang a[aria-current="true"] {
   background: var(--ld-brand);
@@ -158,27 +153,58 @@
   color: #fff;
   text-align: center;
 }
-.ld-hero-grid {
+/* Clipbored's own world, not a blueprint: a pixel forest at night, where the
+   axe on the icon belongs. Stars, a moon, two rows of pines that drift at
+   different speeds, and stumps with the axe left in them. */
+.ld-hero-sky {
   position: absolute;
   inset: 0;
-  background-image: var(--ld-grid);
-  background-size: var(--ld-grid-size);
-  animation: ld-pan 40s linear infinite;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' shape-rendering='crispEdges'%3E%3Cpath fill='%23806247' d='M6 5h1v1H6zM30 14h1v1h-1zM52 4h1v1h-1zM75 11h1v1h-1zM18 30h1v1h-1zM64 26h1v1h-1zM88 34h1v1h-1zM42 38h1v1h-1z'/%3E%3Cpath fill='%235c4530' d='M14 18h2v2h-2zM58 16h2v2h-2zM82 22h2v2h-2zM36 26h2v2h-2z'/%3E%3Cpath fill='%23eba300' d='M24 8h1v1h-1zM70 40h1v1h-1z'/%3E%3C/svg%3E") 0 0 / 288px 144px,
+    linear-gradient(to bottom, #0a0705 0%, #1d100a 48%, #3a1c0f 82%, #140c08 100%);
+  animation: ld-sky 90s linear infinite;
+}
+.ld-hero-moon {
+  position: absolute;
+  top: 17%;
+  right: 11%;
+  display: none;
+  width: clamp(44px, 8svh, 80px);
+  aspect-ratio: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f4ec' d='M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z'/%3E%3Cpath fill='%23bb9167' d='M5 4h3v3H5zM10 9h2v2h-2zM4 10h2v2H4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 28px rgba(235, 163, 0, 0.55));
+  animation: ld-bob 3.2s steps(3) infinite alternate;
+}
+@media (min-width: 900px) {
+  .ld-hero-moon {
+    display: block;
+  }
+}
+.ld-hero-trees {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 72svh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' shape-rendering='crispEdges'%3E%3Cpath fill='%23241209' d='M8 20h2v2h-2zM7 22h4v2h-4zM6 24h6v2h-6zM5 26h8v2h-8zM6 28h6v2h-6zM5 30h8v2h-8zM4 32h10v2h-10zM3 34h12v2h-12zM4 36h10v2h-10zM3 38h12v2h-12zM2 40h14v2h-14zM1 42h16v2h-16zM2 44h14v2h-14zM8 45h2v3h-2zM26 8h2v2h-2zM25 10h4v2h-4zM24 12h6v2h-6zM23 14h8v2h-8zM24 16h6v2h-6zM23 18h8v2h-8zM22 20h10v2h-10zM21 22h12v2h-12zM22 24h10v2h-10zM21 26h12v2h-12zM20 28h14v2h-14zM19 30h16v2h-16zM20 32h14v2h-14zM19 34h16v2h-16zM18 36h18v2h-18zM17 38h20v2h-20zM18 40h18v2h-18zM17 42h20v2h-20zM16 44h22v2h-22zM26 45h2v3h-2zM46 24h2v2h-2zM45 26h4v2h-4zM44 28h6v2h-6zM43 30h8v2h-8zM44 32h6v2h-6zM43 34h8v2h-8zM42 36h10v2h-10zM41 38h12v2h-12zM42 40h10v2h-10zM41 42h12v2h-12zM40 44h14v2h-14zM46 45h2v3h-2zM65 12h2v2h-2zM64 14h4v2h-4zM63 16h6v2h-6zM62 18h8v2h-8zM63 20h6v2h-6zM62 22h8v2h-8zM61 24h10v2h-10zM60 26h12v2h-12zM61 28h10v2h-10zM60 30h12v2h-12zM59 32h14v2h-14zM58 34h16v2h-16zM59 36h14v2h-14zM58 38h16v2h-16zM57 40h18v2h-18zM56 42h20v2h-20zM57 44h18v2h-18zM65 45h2v3h-2zM84 18h2v2h-2zM83 20h4v2h-4zM82 22h6v2h-6zM81 24h8v2h-8zM82 26h6v2h-6zM81 28h8v2h-8zM80 30h10v2h-10zM79 32h12v2h-12zM80 34h10v2h-10zM79 36h12v2h-12zM78 38h14v2h-14zM77 40h16v2h-16zM78 42h14v2h-14zM77 44h16v2h-16zM84 45h2v3h-2zM0 46h96v2H0z'/%3E%3C/svg%3E") 0 100% / auto 100% repeat-x;
+  animation: ld-trees-far 70s linear infinite;
+}
+.ld-hero-trees + .ld-hero-trees {
+  height: 52svh;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' shape-rendering='crispEdges'%3E%3Cpath fill='%230e0805' d='M13 10h2v2h-2zM12 12h4v2h-4zM11 14h6v2h-6zM10 16h8v2h-8zM11 18h6v2h-6zM10 20h8v2h-8zM9 22h10v2h-10zM8 24h12v2h-12zM9 26h10v2h-10zM8 28h12v2h-12zM7 30h14v2h-14zM6 32h16v2h-16zM7 34h14v2h-14zM6 36h16v2h-16zM5 38h18v2h-18zM4 40h20v2h-20zM5 42h18v2h-18zM4 44h20v2h-20zM13 45h2v3h-2zM61 4h2v2h-2zM60 6h4v2h-4zM59 8h6v2h-6zM58 10h8v2h-8zM59 12h6v2h-6zM58 14h8v2h-8zM57 16h10v2h-10zM56 18h12v2h-12zM57 20h10v2h-10zM56 22h12v2h-12zM55 24h14v2h-14zM54 26h16v2h-16zM55 28h14v2h-14zM54 30h16v2h-16zM53 32h18v2h-18zM52 34h20v2h-20zM53 36h18v2h-18zM52 38h20v2h-20zM51 40h22v2h-22zM50 42h24v2h-24zM51 44h22v2h-22zM61 45h2v3h-2zM83 22h2v2h-2zM82 24h4v2h-4zM81 26h6v2h-6zM80 28h8v2h-8zM81 30h6v2h-6zM80 32h8v2h-8zM79 34h10v2h-10zM78 36h12v2h-12zM79 38h10v2h-10zM78 40h12v2h-12zM77 42h14v2h-14zM76 44h16v2h-16zM83 45h2v3h-2zM0 45h96v3H0z'/%3E%3Cpath fill='%236b4326' d='M34 41h9v5h-9z'/%3E%3Cpath fill='%23a06a3c' d='M34 41h9v1h-9z'/%3E%3Cpath fill='%23eba300' d='M39 39h1v1h-1zM40 38h1v1h-1zM41 37h1v1h-1zM42 36h1v1h-1zM43 35h1v1h-1zM44 34h1v1h-1z'/%3E%3Cpath fill='%23f03a17' d='M36 37h3v4h-3zM35 38h1v3h-1z'/%3E%3Cpath fill='%23fff' d='M35 40h1v1h-1zM36 40h1v1h-1z'/%3E%3C/svg%3E");
+  animation: ld-trees-near 38s linear infinite;
 }
 .ld-hero-glow {
   position: absolute;
   inset: -20%;
   background:
-    radial-gradient(34% 36% at 50% 46%, rgba(88, 101, 242, 0.5), transparent 70%),
-    radial-gradient(26% 26% at 14% 82%, rgba(255, 122, 0, 0.2), transparent 70%),
-    radial-gradient(24% 24% at 88% 16%, rgba(88, 101, 242, 0.32), transparent 70%);
+    radial-gradient(34% 36% at 50% 46%, rgba(240, 58, 23, 0.42), transparent 70%),
+    radial-gradient(22% 22% at 86% 20%, rgba(235, 163, 0, 0.22), transparent 70%);
   animation: ld-drift 22s ease-in-out infinite alternate;
 }
 .ld-eyebrow {
   position: relative;
   margin: 0;
-  padding-top: clamp(96px, 13svh, 128px);
-  color: #8f98ff;
+  padding-top: clamp(88px, 13svh, 128px);
+  color: #eba300;
   animation: ld-rise 1s var(--ld-ease) 0.1s both;
 }
 .ld-hero h1 {
@@ -186,7 +212,7 @@
   margin: 14px auto 0;
   max-width: 22ch;
   padding: 0 20px;
-  font-size: clamp(26px, 3.6vw, 46px);
+  font-size: clamp(24px, min(3.6vw, 5.6svh), 46px);
   text-wrap: balance;
   animation: ld-rise 1s var(--ld-ease) 0.2s both;
 }
@@ -203,23 +229,23 @@
 }
 .ld-wordmark {
   position: relative;
-  width: min(1040px, 88vw);
-  margin: clamp(14px, 3svh, 30px) auto 0;
+  /* capped by the screen's height too: on a short, wide window it must not push the app shot away */
+  width: min(1040px, 88vw, 96svh);
+  margin: clamp(12px, 3svh, 30px) auto 0;
   animation: ld-rise 1.2s var(--ld-ease) 0.35s both;
 }
 .ld-wordmark img {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(8px 8px 0 rgba(88, 101, 242, 0.55));
+  filter: drop-shadow(8px 8px 0 rgba(240, 58, 23, 0.55));
   animation: ld-bob 2.4s steps(4) infinite alternate;
 }
+/* in the flow, right under the wordmark, whatever the screen's shape; the hero crops its foot */
 .ld-hero-window {
-  position: absolute;
-  left: 50%;
-  top: clamp(330px, 24vw + 250px, 56svh);
-  width: min(1080px, 100% - 32px);
-  transform: translateX(-50%);
+  position: relative;
+  width: min(1080px, 100% - 32px, 150svh);
+  margin: clamp(18px, 4svh, 40px) auto 0;
   animation: ld-window 1.3s var(--ld-ease) 0.55s both;
 }
 .ld-hero-window > div {
@@ -233,7 +259,7 @@
   border: 2px solid var(--ld-night-line);
   border-radius: 10px;
   background: var(--ld-night);
-  box-shadow: 10px 10px 0 rgba(88, 101, 242, 0.6);
+  box-shadow: 10px 10px 0 rgba(240, 58, 23, 0.6);
 }
 .ld-window-bar {
   display: flex;
@@ -254,11 +280,11 @@
   background: #eda100;
 }
 .ld-window-bar i:nth-child(3) {
-  background: var(--ld-brand);
+  background: #bb9167;
 }
 .ld-window-bar span {
   margin-left: 12px;
-  color: #9a9da6;
+  color: #a89a8c;
   font-size: 9px;
 }
 .ld-window img {
@@ -267,27 +293,200 @@
   height: auto;
 }
 
-/* ---- the fixed base with the main button: a stepped, pixel-cut hill -------- */
+/* ---- the fixed base with the main button: a little endless runner ---------
+   The mascot runs along a pixel ground line, picks up notes and ticks, and hops
+   over a padlock (secrets are never saved). One loop lasts --ld-t; everything
+   moves in vw so the pick-ups and the hop line up at every screen width. */
 .ld-dome {
+  --ld-t: 8s;
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 40;
-  height: 138px;
+  height: 184px;
   pointer-events: none;
-  filter: drop-shadow(0 -4px 0 rgba(11, 12, 18, 0.92));
   transition: transform 0.6s var(--ld-ease), opacity 0.4s, height 0.4s var(--ld-ease);
 }
-.ld-dome::before {
-  content: "";
+.ld-game {
   position: absolute;
   inset: 0;
-  background: var(--ld-paper);
-  clip-path: polygon(
-    0 100%, 0 72%, 6% 72%, 6% 54%, 14% 54%, 14% 36%, 24% 36%, 24% 18%, 36% 18%, 36% 0,
-    64% 0, 64% 18%, 76% 18%, 76% 36%, 86% 36%, 86% 54%, 94% 54%, 94% 72%, 100% 72%, 100% 100%
-  );
+  overflow: hidden;
+  background: linear-gradient(to bottom, rgba(18, 12, 9, 0), rgba(18, 12, 9, 0.94) 26px, var(--ld-night) 44px);
+  transition: opacity 0.3s;
+}
+.ld-game-lane {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 76px;
+}
+.ld-game-lane svg,
+.ld-game-lane img {
+  display: block;
+  image-rendering: pixelated;
+}
+/* far layer: slow pixel stars, for depth */
+.ld-game-far {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 40' shape-rendering='crispEdges'%3E%3Cpath fill='%23eba300' d='M8 6h2v2H8zM31 18h2v2h-2zM52 4h2v2h-2zM74 14h2v2h-2z'/%3E%3Cpath fill='%23eba300' d='M20 26h2v2h-2zM64 28h2v2h-2z'/%3E%3C/svg%3E");
+  background-size: 14vw 40px;
+  animation: ld-game-far var(--ld-t) linear infinite;
+}
+.ld-game-ground {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 4px;
+  background: linear-gradient(90deg, #bb9167 0 68%, transparent 68%) 0 0 / 4vw 4px;
+  animation: ld-game-ground var(--ld-t) linear infinite;
+}
+.ld-game-runner {
+  position: absolute;
+  left: 16vw;
+  bottom: 4px;
+  width: 48px;
+  animation: ld-game-hop var(--ld-t) linear infinite;
+}
+.ld-game-runner img {
+  width: 48px;
+  height: 48px;
+  animation: ld-game-step 0.36s steps(2, jump-none) infinite;
+}
+.ld-game-item {
+  position: absolute;
+  left: 0;
+  bottom: 34px;
+  width: 20px;
+  transform: translateX(100vw);
+  animation: ld-game-pick var(--ld-t) linear infinite;
+}
+.ld-game-item:nth-of-type(2) {
+  bottom: 42px;
+  animation-delay: calc(var(--ld-t) / -3);
+}
+.ld-game-item:nth-of-type(3) {
+  animation-delay: calc(var(--ld-t) / -1.5);
+}
+/* the padlock stands on the ground and is hopped over, not picked up */
+.ld-game-item.ld-game-lock {
+  bottom: 4px;
+  animation-name: ld-game-pass;
+  animation-delay: calc(var(--ld-t) / -2);
+}
+.ld-game-stump {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 44px;
+  opacity: 0.9;
+  transform: translateX(100vw);
+  animation: ld-game-pass calc(var(--ld-t) * 2.5) linear infinite;
+}
+.ld-game-stump + .ld-game-stump {
+  animation-delay: calc(var(--ld-t) * -1.25);
+}
+.ld-game-hud {
+  position: absolute;
+  inset: 112px 28px auto 28px;
+  display: none;
+  justify-content: space-between;
+  color: #eba300;
+}
+.ld-game-hud b {
+  color: #fff;
+  font-weight: 400;
+}
+/* the score ticks up as things are picked up (browsers without @property show 0) */
+@property --ld-n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+.ld-game-hud b::after {
+  counter-reset: n var(--ld-n);
+  content: counter(n);
+  animation: ld-game-count calc(var(--ld-t) * 333) linear infinite;
+  animation-delay: calc(var(--ld-t) / -12);
+}
+.ld-game-hud span:last-child b::after {
+  animation-duration: calc(var(--ld-t) * 999);
+  animation-delay: calc(var(--ld-t) / -4);
+}
+@media (min-width: 900px) {
+  .ld-game-hud {
+    display: flex;
+  }
+}
+@keyframes ld-game-ground {
+  to {
+    background-position-x: -112vw;
+  }
+}
+@keyframes ld-game-far {
+  to {
+    background-position-x: -28vw;
+  }
+}
+@keyframes ld-game-step {
+  to {
+    transform: translateY(-2px);
+  }
+}
+/* 100vw to -12vw in one loop: an item meets the runner (16vw) at 75% */
+@keyframes ld-game-pick {
+  0% {
+    transform: translateX(100vw);
+    opacity: 1;
+  }
+  73% {
+    transform: translate(18.24vw, 0);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(16vw, -14px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(-12vw);
+    opacity: 0;
+  }
+}
+@keyframes ld-game-pass {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-12vw);
+  }
+}
+/* the padlock starts half a loop early, so it is under the runner at 25% */
+@keyframes ld-game-hop {
+  0%, 19%, 31%, 100% {
+    transform: translateY(0);
+  }
+  22%, 28% {
+    transform: translateY(-36px);
+  }
+  25% {
+    transform: translateY(-44px);
+  }
+}
+@keyframes ld-game-hop-narrow {
+  0%, 14%, 36%, 100% {
+    transform: translateY(0);
+  }
+  19%, 31% {
+    transform: translateY(-38px);
+  }
+  25% {
+    transform: translateY(-46px);
+  }
+}
+@keyframes ld-game-count {
+  to {
+    --ld-n: 999;
+  }
 }
 .ld-dome-inner {
   position: absolute;
@@ -328,7 +527,7 @@
 .ld-cta:hover {
   transform: translate(-2px, -2px);
   box-shadow: 7px 7px 0 var(--ld-ink);
-  background: #6d79f5;
+  background: #f03a17;
 }
 .ld-cta:active {
   transform: translate(4px, 4px);
@@ -341,20 +540,24 @@
 }
 .ld-note {
   margin: 0;
-  color: var(--ld-faint);
+  color: #c9b8a6;
   font-size: 14px;
 }
 /* after the hero only the button stays: no base to cover what you are reading */
 .ld[data-scrolled="true"] .ld-dome {
   height: 84px;
-  filter: none;
 }
-.ld[data-scrolled="true"] .ld-dome::before {
-  display: none;
+.ld[data-scrolled="true"] .ld-game {
+  opacity: 0;
+  visibility: hidden;
 }
 @media (max-width: 700px) {
-  .ld-dome::before {
-    clip-path: polygon(0 100%, 0 56%, 8% 56%, 8% 28%, 18% 28%, 18% 0, 82% 0, 82% 28%, 92% 28%, 92% 56%, 100% 56%, 100% 100%);
+  /* phones: a slower world needs a longer hop to clear the padlock */
+  .ld-dome {
+    --ld-t: 6s;
+  }
+  .ld-game-runner {
+    animation-name: ld-game-hop-narrow;
   }
   .ld-nav {
     padding: 4px 6px;
@@ -474,14 +677,14 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-    color: rgba(11, 12, 18, 0.62);
+    color: rgba(23, 17, 13, 0.62);
     transition: color 0.45s, border-color 0.2s steps(2);
   }
   .ld-step-list button .ld-step-num {
     color: inherit;
   }
   .ld-step-list button:hover {
-    color: rgba(11, 12, 18, 0.8);
+    color: rgba(23, 17, 13, 0.8);
   }
   .ld-step-list button[aria-current="true"] {
     color: var(--ld-ink);
@@ -571,7 +774,7 @@
 .ld-card p {
   margin: 16px 0 0;
   max-width: 42ch;
-  color: rgba(11, 12, 18, 0.78);
+  color: rgba(23, 17, 13, 0.78);
   font-size: clamp(17px, 1.45vw, 19px);
   line-height: 1.5;
 }
@@ -589,7 +792,7 @@
   height: auto;
   border: 2px solid var(--ld-ink);
   border-radius: 16px;
-  box-shadow: 6px 6px 0 rgba(11, 12, 18, 0.9);
+  box-shadow: 6px 6px 0 rgba(23, 17, 13, 0.9);
   transition: transform 0.25s steps(3);
 }
 .ld-art-phone img {
@@ -813,8 +1016,9 @@
   position: relative;
   padding: 96px 20px 0;
   background-color: var(--ld-night);
-  background-image: radial-gradient(50% 60% at 50% 0%, rgba(88, 101, 242, 0.3), transparent 70%), var(--ld-grid);
-  background-size: auto, var(--ld-grid-size);
+  /* the same night sky as the hero */
+  background-image: radial-gradient(50% 60% at 50% 0%, rgba(240, 58, 23, 0.28), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' shape-rendering='crispEdges'%3E%3Cpath fill='%23806247' d='M6 5h1v1H6zM30 14h1v1h-1zM52 4h1v1h-1zM75 11h1v1h-1zM18 30h1v1h-1zM64 26h1v1h-1zM88 34h1v1h-1zM42 38h1v1h-1z'/%3E%3Cpath fill='%235c4530' d='M14 18h2v2h-2zM58 16h2v2h-2zM82 22h2v2h-2zM36 26h2v2h-2z'/%3E%3Cpath fill='%23eba300' d='M24 8h1v1h-1zM70 40h1v1h-1z'/%3E%3C/svg%3E");
+  background-size: auto, 288px 144px;
   color: #fff;
 }
 /* the page's paper ends in the same stepped edge as the fixed base */
@@ -847,7 +1051,7 @@
   box-shadow: 1px 1px 0 #fff;
 }
 .ld-end .ld-note {
-  color: #9a9da6;
+  color: #a89a8c;
 }
 .ld-stores {
   display: flex;
@@ -860,7 +1064,7 @@
 }
 .ld-stores a,
 .ld-foot a {
-  color: #9a9da6;
+  color: #a89a8c;
   text-decoration: none;
   transition: color 0.15s;
 }
@@ -885,7 +1089,7 @@
 }
 .ld-foot h3 {
   margin: 0 0 12px;
-  color: #8f98ff;
+  color: #eba300;
   font: inherit;
 }
 .ld-foot ul {
@@ -912,7 +1116,7 @@
   }
 }
 .ld-mark span {
-  color: #9a9da6;
+  color: #a89a8c;
 }
 .ld-foot .ld-mark a {
   display: inline-flex;
@@ -920,7 +1124,7 @@
   transition: color 0.15s, transform 0.12s steps(2);
 }
 .ld-foot .ld-mark a:hover {
-  color: #8f98ff;
+  color: #eba300;
   transform: translate(-2px, -2px);
 }
 .ld-foot-base {
@@ -931,7 +1135,7 @@
   margin-top: 36px;
   padding-top: 24px;
   border-top: 2px solid var(--ld-night-line);
-  color: #9a9da6;
+  color: #a89a8c;
 }
 .ld-foot-base a {
   color: #fff;
@@ -985,7 +1189,7 @@
 @keyframes ld-window {
   from {
     opacity: 0;
-    transform: translate(-50%, 90px);
+    transform: translateY(90px);
   }
 }
 @keyframes ld-drift {
@@ -993,9 +1197,20 @@
     transform: translate(3%, -3%) scale(1.1);
   }
 }
-@keyframes ld-pan {
+/* a tile is twice as wide as its layer is tall, so one tile = 2 x the height */
+@keyframes ld-trees-far {
   to {
-    background-position: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+    background-position-x: -144svh;
+  }
+}
+@keyframes ld-trees-near {
+  to {
+    background-position-x: -104svh;
+  }
+}
+@keyframes ld-sky {
+  to {
+    background-position: -288px 0, 0 0;
   }
 }
 @keyframes ld-bob {
@@ -1028,6 +1243,26 @@
   .ld [data-reveal] {
     opacity: 1;
     transform: none;
+  }
+  /* the runner scene stands still: mascot, one note ahead, no score */
+  .ld-game-item {
+    transform: translateX(42vw);
+  }
+  .ld-game-item:nth-of-type(2) {
+    transform: translateX(62vw);
+  }
+  .ld-game-item:nth-of-type(3),
+  .ld-game-hud {
+    display: none;
+  }
+  .ld-game-item.ld-game-lock {
+    transform: translateX(80vw);
+  }
+  .ld-game-stump {
+    transform: translateX(30vw);
+  }
+  .ld-game-stump + .ld-game-stump {
+    display: none;
   }
   .ld-privacy h2 .ld-marquee-track {
     flex-wrap: wrap;

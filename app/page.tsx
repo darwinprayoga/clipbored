@@ -9,7 +9,6 @@ import { ClipboardIcon, Columns2, ListTodo, RefreshCcw } from "lucide-react";
 import { SettingsDrawer } from "@/components/settings/settings-drawer";
 import { useLanguage } from "@/contexts/language-context";
 import Image from "next/image";
-import { InfoDrawer } from "@/components/info-drawer";
 import { LoadingScreen } from "@/components/loading-screen";
 import { useStorage } from "@/contexts/storage-context";
 import dynamic from "next/dynamic";
@@ -58,8 +57,9 @@ export default function Home() {
   const { getItem, setItem, isStorageReady } = useStorage();
   const [activeTab, setActiveTab] = useState<string>("clipboard");
   const [desktopView, setDesktopView] = useState<DesktopView>("both");
-  const [infoDrawerOpen, setInfoDrawerOpen] = useState(false);
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
+  // The logo opens the landing page, in Indonesian when the app is
+  const openAbout = () => window.location.assign(currentLanguage === "id" ? "/id" : "/about");
   // Material 3 "expanded" width and up: room for two panes
   const isWide = useMediaQuery("(min-width: 1024px)");
 
@@ -102,7 +102,7 @@ export default function Home() {
   useCommand("view:clipboard", () => focusOn("clipboard"));
   useCommand("view:todo", () => focusOn("todo"));
   useCommand("view:both", () => handleViewChange("both"));
-  useCommand("open:info", () => setInfoDrawerOpen(true));
+  useCommand("open:info", openAbout);
   const dueCount = useDueCount();
   // Phones: the top bar and the tab bar give way to the page while scrolling down
   const { rootProps: chromeProps, barProps: chromeBar } = useScrollChrome();
@@ -166,7 +166,7 @@ export default function Home() {
         <button
           type="button"
           aria-label={t("openAppInfo")}
-          onClick={() => setInfoDrawerOpen(true)}
+          onClick={openAbout}
           className="group flex min-h-10 min-w-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
         >
           <Image
@@ -335,7 +335,6 @@ export default function Home() {
       )}
       <ThemeEffects />
       <ThemeMascot />
-      <InfoDrawer open={infoDrawerOpen} onOpenChange={setInfoDrawerOpen} />
       <OnboardingDialog />
       <LoginNudge />
     </main>

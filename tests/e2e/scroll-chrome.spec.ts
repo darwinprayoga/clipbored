@@ -64,7 +64,8 @@ test.describe("phone bars give way to the page", () => {
     await scrollBy(page, -40);
     await expect.poll(() => chrome(page)).toBe("shown");
     await page.waitForTimeout(500);
-    await page.getByRole("button", { name: /about clipbored/i }).click();
+    // the logo opens the landing page now, so the profile drawer is the dialog here
+    await page.getByTestId("profile-trigger").click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await scrollBy(page, 300);
     await page.waitForTimeout(400);

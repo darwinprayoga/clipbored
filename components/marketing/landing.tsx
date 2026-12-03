@@ -85,6 +85,82 @@ function Window({ src, alt, width, height, priority }: { src: string; alt: strin
   );
 }
 
+const pixel = { shapeRendering: "crispEdges" as const, "aria-hidden": true };
+// a note: a sheet with a folded corner and three lines
+const Note = () => (
+  <svg viewBox="0 0 8 10" {...pixel}>
+    <path fill="#f6f4ec" d="M0 0h6v2h2v8H0z" />
+    <path fill="#bb9167" d="M6 0h1v1h1v1H6z" />
+    <path fill="#17110d" d="M1 3h5v1H1zM1 5h6v1H1zM1 7h4v1H1z" />
+  </svg>
+);
+// a done task: a ticked box
+const Tick = () => (
+  <svg viewBox="0 0 8 8" {...pixel}>
+    <path fill="#eba300" d="M0 0h8v8H0z" />
+    <path fill="#17110d" d="M6 2h1v1H6zM5 3h1v1H5zM4 4h1v1H4zM3 5h1v1H3zM2 4h1v1H2zM1 3h1v1H1z" />
+  </svg>
+);
+// a secret: a padlock
+const Padlock = () => (
+  <svg viewBox="0 0 8 10" {...pixel}>
+    <path fill="#cccccc" d="M2 0h4v1h1v3h1v6H0V4h1V1h1zM2 1v3h4V1z" fillRule="evenodd" />
+    <path fill="#383838" d="M3 6h2v2H3z" />
+  </svg>
+);
+
+// scenery: a tree stump with the axe from the icon left in it
+const Stump = () => (
+  <svg viewBox="0 0 16 14" {...pixel}>
+    <path fill="#6b4326" d="M2 9h10v5H2z" />
+    <path fill="#a06a3c" d="M2 9h10v1H2zM4 11h1v2H4zM8 11h1v3H8z" />
+    <path fill="#eba300" d="M8 7h1v1H8zM9 6h1v1H9zM10 5h1v1h-1zM11 4h1v1h-1zM12 3h1v1h-1zM13 2h1v1h-1zM14 1h1v1h-1z" />
+    <path fill="#f03a17" d="M5 4h3v5H5zM4 5h1v4H4zM8 5h1v2H8z" />
+    <path fill="#fff" d="M4 8h1v1H4zM5 8h1v1H5z" />
+  </svg>
+);
+
+/** Decoration under the main button: the mascot collects notes and ticks and hops a padlock. */
+function RunnerScene() {
+  return (
+    <div className="ld-game" aria-hidden="true">
+      <div className="ld-game-lane">
+        <i className="ld-game-far" />
+        <b className="ld-game-stump">
+          <Stump />
+        </b>
+        <b className="ld-game-stump">
+          <Stump />
+        </b>
+        <span className="ld-game-item">
+          <Note />
+        </span>
+        <span className="ld-game-item">
+          <Tick />
+        </span>
+        <span className="ld-game-item">
+          <Note />
+        </span>
+        <span className="ld-game-item ld-game-lock">
+          <Padlock />
+        </span>
+        <span className="ld-game-runner">
+          <Image src="/icon-192x192.png" alt="" width={38} height={38} />
+        </span>
+        <i className="ld-game-ground" />
+      </div>
+      <div className="ld-game-hud ld-pixel">
+        <span>
+          CLIPS <b />
+        </span>
+        <span>
+          DONE <b />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 const Phone = ({ src, alt }: { src: string; alt: string }) => <Image src={`/landing/${src}`} alt={alt} width={720} height={1280} sizes="230px" />;
 
 export function Landing({ content: c }: { content: LandingContent }) {
@@ -121,8 +197,11 @@ export function Landing({ content: c }: { content: LandingContent }) {
 
       <main>
         <header className="ld-hero">
-          <div className="ld-hero-grid" aria-hidden="true" />
+          <div className="ld-hero-sky" aria-hidden="true" />
           <div className="ld-hero-glow" aria-hidden="true" />
+          <div className="ld-hero-moon" aria-hidden="true" />
+          <div className="ld-hero-trees" aria-hidden="true" />
+          <div className="ld-hero-trees" aria-hidden="true" />
           <a href="https://www.prionation.io" rel="noopener" className="ld-hero-mark ld-pixel">
             <span>{c.footer.by}</span>
             <PrionationLogo height={24} />
@@ -244,6 +323,7 @@ export function Landing({ content: c }: { content: LandingContent }) {
 
       {/* The arc with the main button: fixed while reading, then it settles here */}
       <div className="ld-dome">
+        <RunnerScene />
         <div className="ld-dome-inner">
           <Link href={appHref} className="ld-cta">
             {c.cta} <Arrow />

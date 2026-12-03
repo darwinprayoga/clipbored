@@ -11,8 +11,8 @@ const POPUP = path.join(ROOT, "test-results/extension/shots/popup-clips-light.pn
 test("generate landing page screenshots", async ({ browser }) => {
   fs.mkdirSync(OUT, { recursive: true });
   const light = { theme: "paper", scheme: "light" as const };
-  // The brand theme (dark blueprint) for the big product shots
-  const brand = { theme: "prionation.io" };
+  // The big product shots use the theme closest to the logo: cream paper and axe red
+  const brand = { theme: "paper cards", scheme: "light" as const };
   await capture(browser, path.join(OUT, "desktop.jpg"), { ...brand, width: 1280, height: 760, scale: 1.5, history: true });
   await capture(browser, path.join(OUT, "step-history.jpg"), { ...brand, width: 1100, height: 720, scale: 1.5, history: true, view: "clipboard" });
   await capture(browser, path.join(OUT, "step-quick-add.jpg"), { ...brand, width: 1100, height: 720, scale: 1.5, view: "todo", tab: "todo", quickAdd: "Call Evan tomorrow 4pm p1", fewTodos: true });

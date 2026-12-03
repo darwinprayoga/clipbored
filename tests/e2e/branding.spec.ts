@@ -2,24 +2,16 @@ import { expect, test } from "@playwright/test";
 import { openApp } from "./helpers";
 
 test.describe("branding", () => {
-  test("the info drawer points to PRIONATION.io and carries no legacy links", async ({ page }) => {
+  test("the logo opens the landing page, which carries the PRIONATION.io mark and no legacy links", async ({ page }) => {
     await openApp(page);
     await expect(page.getByText("BETA", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: /about clipbored/i }).click();
-    const drawer = page.getByRole("dialog");
-    await expect(drawer).toBeVisible();
+    await expect(page).toHaveURL(/\/about$/);
 
-    await expect(drawer.getByRole("img", { name: "PRIONATION.io" })).toBeVisible();
-    await expect(drawer.getByTestId("info-developer-link")).toHaveAttribute("href", "https://www.prionation.io/en");
-    await expect(drawer.getByTestId("info-about-link")).toHaveAttribute("href", "https://www.prionation.io/en");
-    await expect(drawer.getByTestId("info-book-meeting")).toHaveAttribute(
-      "href",
-      "https://www.prionation.io/en#engage?tab=meet",
-    );
-
-    await expect(drawer.getByText(/beta/i)).toHaveCount(0);
-    await expect(drawer.getByText(/prayoga/i)).toHaveCount(0);
-    await expect(drawer.locator('a[href*="discord"], a[href*="whatsapp"], a[href*="wa.me"], a[href*="clipbo.red"]')).toHaveCount(0);
+    const mark = page.locator(".ld-mark").getByRole("link", { name: "PRIONATION.io" });
+    await expect(mark).toHaveAttribute("href", "https://www.prionation.io");
+    await expect(page.getByText(/prayoga/i)).toHaveCount(0);
+    await expect(page.locator('a[href*="discord"], a[href*="whatsapp"], a[href*="wa.me"], a[href*="clipbo.red"]')).toHaveCount(0);
   });
 
   test("share metadata uses the new thumbnail and domain", async ({ page, request }) => {
