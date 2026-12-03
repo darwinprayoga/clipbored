@@ -87,7 +87,7 @@ export function ClipboardContent({
       <Button
         size="icon"
         variant="ghost"
-        className="absolute top-2 right-2 h-6 w-6 text-primary"
+        className="absolute top-2 right-2 h-6 w-6 text-primary max-sm:after:absolute max-sm:after:-inset-1.5"
         onClick={onToggleEditMode}
         aria-label={t("edit")}
         title={t("edit")}

@@ -58,11 +58,11 @@ export function ReviewDialog({ request, mode, busy, onCancel, onConfirm }: Props
           />
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" className="min-h-10" onClick={onCancel} disabled={busy}>
+          <Button variant="outline" className="min-h-10 max-sm:h-9 max-sm:min-h-9" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
           <Button
-            className="min-h-10"
+            className="min-h-10 max-sm:h-9 max-sm:min-h-9"
             variant={approve ? "default" : "destructive"}
             data-testid={approve ? "confirm-approve" : "confirm-reject"}
             disabled={busy || needsNote}

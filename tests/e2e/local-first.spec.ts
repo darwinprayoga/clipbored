@@ -102,7 +102,7 @@ test.describe("todo", () => {
     await input.press("Escape");
 
     const row = page.getByRole("row", { name: /temp task/i });
-    await row.getByRole("button").first().click(); // complete toggle
+    await row.getByTitle(/mark as complete/i).click(); // complete toggle (the description is also a button on phones)
     await page.getByRole("button", { name: /archive completed/i }).click();
     await expect(page.getByText(/archived 2 task|archived \d+ task/i).first()).toBeVisible();
 

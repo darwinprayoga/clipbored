@@ -77,7 +77,7 @@ export function ShareDrawer() {
 
           <div className="p-4 pb-0 flex items-center gap-2">
             <input
-              className="flex-1 rounded-md border bg-transparent p-2 text-sm outline-none"
+              className="flex-1 rounded-md border bg-transparent p-2 text-base sm:text-sm outline-none"
               value={url}
               readOnly
               aria-label="URL"

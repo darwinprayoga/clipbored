@@ -15,11 +15,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { adminSetPremium } from "@/utils/subscription-utils";
 import type { AdminUserRow } from "@/types/subscription";
 import { errMessage } from "./format";
 
 type Filter = "all" | "premium" | "free";
+
+/** Below Tailwind's `sm`: rows instead of a table that scrolls the button away. */
+const PHONE_QUERY = "(max-width: 639.98px)";
 
 export function UsersTab({
   users,
@@ -29,6 +33,7 @@ export function UsersTab({
   onChanged: () => Promise<void>;
 }) {
   const { toast } = useToast();
+  const phone = useMediaQuery(PHONE_QUERY);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<AdminUserRow | null>(null);
@@ -73,7 +78,7 @@ export function UsersTab({
           <Button
             key={f}
             size="sm"
-            className="min-h-10 capitalize"
+            className="min-h-10 max-sm:h-9 max-sm:min-h-9 capitalize"
             variant={filter === f ? "default" : "outline"}
             aria-pressed={filter === f}
             data-testid={`user-filter-${f}`}
@@ -95,6 +100,34 @@ export function UsersTab({
         <p className="py-8 text-center text-sm text-muted-foreground" data-testid="users-empty">
           {users.length === 0 ? "No users yet." : "No users match this filter."}
         </p>
+      ) : phone ? (
+        <ul className="divide-y rounded-lg border">
+          {visible.map((u) => (
+            <li key={u.uid} data-testid="user-row" className="flex items-center gap-2 px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-semibold">{u.username ?? "-"}</span>
+                  <Badge variant={u.hasPremium ? "default" : "secondary"}>
+                    {u.hasPremium ? "Premium" : "Free"}
+                  </Badge>
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {u.email ?? "-"} · {u.storageType ?? "-"}
+                </div>
+              </div>
+              <Button
+                size="sm"
+                className="shrink-0"
+                variant={u.hasPremium ? "outline" : "default"}
+                data-testid="toggle-premium"
+                aria-label={u.hasPremium ? "Revoke premium" : "Grant premium"}
+                onClick={() => setTarget(u)}
+              >
+                {u.hasPremium ? "Revoke" : "Grant"}
+              </Button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[560px] text-left text-sm">
@@ -121,7 +154,7 @@ export function UsersTab({
                   <td className="p-3 text-right">
                     <Button
                       size="sm"
-                      className="min-h-10"
+                      className="min-h-10 max-sm:h-9 max-sm:min-h-9"
                       variant={u.hasPremium ? "outline" : "default"}
                       data-testid="toggle-premium"
                       onClick={() => setTarget(u)}
@@ -147,11 +180,11 @@ export function UsersTab({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy} className="min-h-10">Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy} className="min-h-10 max-sm:h-9 max-sm:min-h-9">Cancel</AlertDialogCancel>
             <AlertDialogAction
               data-testid="confirm-premium"
               disabled={busy}
-              className="min-h-10"
+              className="min-h-10 max-sm:h-9 max-sm:min-h-9"
               onClick={(e) => {
                 e.preventDefault();
                 void confirm();

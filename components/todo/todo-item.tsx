@@ -3,6 +3,7 @@
 import type React from "react";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { flushSync } from "react-dom";
 import { Check, Archive, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,10 +27,39 @@ interface TodoItemProps {
   onUpdateDescription: (id: string, description: string) => void;
   onUpdatePriority: (id: string, priority: string) => void;
   onOpenEtaDialog: (id: string) => void;
+  /** Phones: the description is text until tapped (see below). */
+  tapToEditDescription?: boolean;
   showSelection?: boolean;
   isSelected?: boolean;
   onToggleSelection?: () => void;
 }
+
+/*
+ * Phones: every control in a row gets a transparent hit area (::after) that
+ * reaches into the row's own padding and splits each gap with its neighbour,
+ * so the row keeps its height, no two areas overlap and none crosses the line
+ * between two rows. Measured at the default size (16px root, 57px row): the
+ * icon buttons 36x32, priority 36x36 (32x36 next to the archive checkbox),
+ * checkbox 34x34, task name and description 28 tall, deadline 24 tall. The
+ * two text lines and the deadline share 56px with the buttons, so 32 for
+ * each would need a taller row. The bordered buttons and the checkbox are
+ * centred so their area does not depend on the theme's border width.
+ */
+const HIT = "max-sm:relative max-sm:after:absolute";
+const HIT_BUTTON_FIRST = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-0.5 max-sm:after:-left-3 max-sm:after:right-0`;
+const HIT_BUTTON_LAST = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-0.5 max-sm:after:-left-1 max-sm:after:-right-2`;
+// The bordered buttons of an active row (the border is 1px in most themes and
+// 2px in the retro ones) and the checkbox are centred: the hit area is then
+// the same whatever the border, which offsets from the padding box are not.
+const HIT_CENTRED = `${HIT} max-sm:after:left-1/2 max-sm:after:top-1/2 max-sm:after:-translate-x-1/2 max-sm:after:-translate-y-1/2`;
+const HIT_BORDER_BUTTON_FIRST = `${HIT_CENTRED} max-sm:after:-mt-0.5 max-sm:after:-ml-[5px] max-sm:after:h-8 max-sm:after:w-[38px]`;
+const HIT_BORDER_BUTTON_LAST = `${HIT_CENTRED} max-sm:after:-mt-0.5 max-sm:after:ml-[3px] max-sm:after:h-8 max-sm:after:w-[34px]`;
+const HIT_PRIORITY = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-1.5 max-sm:after:-left-2 max-sm:after:right-0`;
+const HIT_PRIORITY_AFTER_CHECKBOX = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-1.5 max-sm:after:-left-1.5 max-sm:after:-right-px`;
+const HIT_CHECKBOX = `${HIT_CENTRED} max-sm:after:-ml-[9px] max-sm:after:h-[34px] max-sm:after:w-[34px]`;
+const HIT_TITLE = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-0.5 max-sm:after:inset-x-0`;
+const HIT_DESCRIPTION = `${HIT} max-sm:after:-top-0.5 max-sm:after:-bottom-1.5 max-sm:after:inset-x-0`;
+const HIT_ETA = `${HIT} max-sm:after:top-0 max-sm:after:-bottom-2 max-sm:after:left-0 max-sm:after:-right-2`;
 
 export function TodoItemComponent({
   todo,
@@ -42,6 +72,7 @@ export function TodoItemComponent({
   onUpdateDescription,
   onUpdatePriority,
   onOpenEtaDialog,
+  tapToEditDescription = false,
   showSelection = false,
   isSelected = false,
   onToggleSelection = () => {},
@@ -53,6 +84,8 @@ export function TodoItemComponent({
   const [editValue, setEditValue] = useState<string>("");
   const [deletingId, setDeletingId] = useState<boolean>(false);
   const [desc, setDesc] = useState(todo.description);
+  // Phones only: the 16px description editor is on screen while this is true
+  const [descEditing, setDescEditing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
 
@@ -158,7 +191,39 @@ export function TodoItemComponent({
     descTimer.current = setTimeout(commitDescription, 600);
   };
 
-  const handleBlur = commitDescription;
+  // The editor collapses a beat after blur, so a tap on a button in a row
+  // below does not land on a row that has just moved up under the finger.
+  const collapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (collapseTimer.current) clearTimeout(collapseTimer.current);
+    },
+    [],
+  );
+
+  const handleBlur = () => {
+    commitDescription();
+    if (collapseTimer.current) clearTimeout(collapseTimer.current);
+    collapseTimer.current = setTimeout(() => setDescEditing(false), 200);
+  };
+
+  /*
+   * iOS zooms the page when a field under 16px takes focus. On a phone the
+   * description therefore rests as 12px text and a tap swaps in a 16px
+   * editor: it is rendered (flushSync) before focus() runs, so it is already
+   * 16px when it takes focus, and the focus stays inside the tap, which is
+   * what lets iOS bring up the keyboard. Wider screens keep the inline editor.
+   */
+  const openDescription = () => {
+    if (collapseTimer.current) clearTimeout(collapseTimer.current);
+    flushSync(() => setDescEditing(true));
+    const editor = descRef.current;
+    if (!editor) return;
+    autoResizeTextarea(editor);
+    editor.focus();
+    editor.setSelectionRange(editor.value.length, editor.value.length);
+  };
+  const showDescEditor = !tapToEditDescription || descEditing;
 
   const eta = formatEta(todo.deadline, t);
 
@@ -169,7 +234,7 @@ export function TodoItemComponent({
           <Checkbox
             checked={isSelected}
             onCheckedChange={onToggleSelection}
-            className="mt-1"
+            className={`mt-1 ${HIT_CHECKBOX}`}
           />
         </td>
       )}
@@ -184,7 +249,7 @@ export function TodoItemComponent({
             }}
             onBlur={saveEditing}
             onKeyDown={handleEditKeyDown}
-            className="w-8 h-6 p-1 text-center"
+            className="w-8 h-6 p-1 text-center max-sm:h-8"
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -192,7 +257,9 @@ export function TodoItemComponent({
           />
         ) : (
           <div
-            className="cursor-pointer hover:bg-muted rounded px-1 text-center"
+            className={`cursor-pointer hover:bg-muted rounded px-1 text-center ${
+              showSelection ? HIT_PRIORITY_AFTER_CHECKBOX : HIT_PRIORITY
+            }`}
             onClick={() => startEditing("priority", todo.priority)}
           >
             {todo.priority}
@@ -218,7 +285,7 @@ export function TodoItemComponent({
             />
           ) : (
             <div
-              className={`cursor-pointer hover:bg-muted rounded px-1 text-sm sm:text-base break-words whitespace-pre-wrap ${
+              className={`cursor-pointer hover:bg-muted rounded px-1 text-sm sm:text-base break-words whitespace-pre-wrap ${HIT_TITLE} ${
                 !todo.text && "text-muted-foreground"
               }`}
               onClick={() => startEditing("text", todo.text)}
@@ -233,17 +300,35 @@ export function TodoItemComponent({
             </div>
           )}
 
-          {/* Description textarea field */}
-          <textarea
-            value={desc}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            onKeyDown={handleDescriptionKeyDown}
-            placeholder={t("addDescription")}
-            className="text-xs text-muted-foreground px-1 py-0.5 bg-transparent border-none focus:outline-none focus:ring-0 w-full resize-none overflow-hidden min-h-[20px]"
-            rows={1}
-            ref={descRef}
-          />
+          {/* Description: text at rest on a phone, a 16px editor once tapped */}
+          {showDescEditor ? (
+            <textarea
+              value={desc}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              onKeyDown={handleDescriptionKeyDown}
+              placeholder={t("addDescription")}
+              className="text-xs max-sm:text-base text-muted-foreground placeholder:text-muted-foreground px-1 py-0.5 bg-transparent border-none focus:outline-none focus:ring-0 w-full resize-none overflow-hidden min-h-[20px]"
+              rows={1}
+              ref={descRef}
+            />
+          ) : (
+            <div
+              role="button"
+              tabIndex={0}
+              data-desc
+              onClick={openDescription}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openDescription();
+                }
+              }}
+              className={`text-xs text-muted-foreground px-1 py-0.5 w-full min-h-[20px] cursor-text break-words whitespace-pre-wrap ${HIT_DESCRIPTION}`}
+            >
+              {desc || t("addDescription")}
+            </div>
+          )}
         </div>
       </td>
       <td className="py-1.5 sm:py-2 text-right align-top">
@@ -253,7 +338,7 @@ export function TodoItemComponent({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 text-muted-foreground flex-shrink-0 border"
+                className={`h-6 w-6 text-muted-foreground flex-shrink-0 border ${HIT_BORDER_BUTTON_FIRST}`}
                 onClick={() => onArchive(todo.id)}
                 title={t("archived")}
               >
@@ -264,7 +349,7 @@ export function TodoItemComponent({
                 size="icon"
                 className={`h-6 w-6 ${
                   todo.completed ? "text-green-500" : "text-muted-foreground"
-                } flex-shrink-0 border`}
+                } flex-shrink-0 border ${HIT_BORDER_BUTTON_LAST}`}
                 onClick={() => onToggleComplete(todo.id)}
                 title={
                   todo.completed ? "Mark as incomplete" : "Mark as complete"
@@ -280,7 +365,7 @@ export function TodoItemComponent({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-red-500 flex-shrink-0"
+                    className={`h-6 w-6 text-red-500 flex-shrink-0 ${HIT_BUTTON_FIRST}`}
                     onClick={() => {
                       onDelete(todo.id);
                       setDeletingId(false);
@@ -292,7 +377,7 @@ export function TodoItemComponent({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-muted-foreground flex-shrink-0"
+                    className={`h-6 w-6 text-muted-foreground flex-shrink-0 ${HIT_BUTTON_LAST}`}
                     onClick={() => setDeletingId(false)}
                     title="Cancel"
                   >
@@ -304,7 +389,7 @@ export function TodoItemComponent({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-green-500 flex-shrink-0"
+                    className={`h-6 w-6 text-green-500 flex-shrink-0 ${HIT_BUTTON_FIRST}`}
                     onClick={() => onRestore(todo.id)}
                     title="Restore"
                   >
@@ -313,7 +398,7 @@ export function TodoItemComponent({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-red-500 flex-shrink-0"
+                    className={`h-6 w-6 text-red-500 flex-shrink-0 ${HIT_BUTTON_LAST}`}
                     onClick={() => setDeletingId(true)}
                     title="Delete"
                   >
@@ -326,7 +411,7 @@ export function TodoItemComponent({
 
           {/* ETA display */}
           <div
-            className={`text-[11px] leading-4 whitespace-nowrap sm:text-xs sm:whitespace-normal ${activeTab === "active" && "cursor-pointer"} ${
+            className={`text-[11px] leading-4 whitespace-nowrap sm:text-xs sm:whitespace-normal ${HIT_ETA} ${activeTab === "active" && "cursor-pointer"} ${
               eta.isUrgent
                 ? "text-red-500 font-medium"
                 : "text-muted-foreground"

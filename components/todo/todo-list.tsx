@@ -1,9 +1,13 @@
 "use client";
 
 import { useLanguage } from "@/contexts/language-context";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { TodoItem } from "@/types/todo";
 import { TodoItemComponent } from "./todo-item";
 import { compareTodos } from "@/utils/todo-utils";
+
+/** Below Tailwind's `sm`: the phone layout. */
+const PHONE_QUERY = "(max-width: 639.98px)";
 
 interface TodoListProps {
   todos: TodoItem[];
@@ -35,6 +39,7 @@ export function TodoList({
   onToggleSelection = () => {},
 }: TodoListProps) {
   const { t } = useLanguage();
+  const phone = useMediaQuery(PHONE_QUERY);
 
   const sortedTodos = [...todos]
     .filter((todo) => (activeTab === "active" ? !todo.archived : todo.archived))
@@ -76,6 +81,7 @@ export function TodoList({
                 onUpdateDescription={onUpdateDescription}
                 onUpdatePriority={onUpdatePriority}
                 onOpenEtaDialog={onOpenEtaDialog}
+                tapToEditDescription={phone}
                 showSelection={showSelection}
                 isSelected={selectedTasks.includes(todo.id)}
                 onToggleSelection={() => onToggleSelection(todo.id)}

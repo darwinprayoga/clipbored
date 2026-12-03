@@ -92,7 +92,7 @@ export function DataStorageTab({
             aria-labelledby="cloud-sync-label"
             data-testid="cloud-sync-toggle"
             onClick={() => setCloudEnabled(!isCloud)}
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`relative inline-flex h-6 w-11 max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-1.5 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               isCloud ? "bg-primary" : "bg-muted-foreground/30"
             }`}
           >

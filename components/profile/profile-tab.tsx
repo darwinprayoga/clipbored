@@ -118,10 +118,10 @@ export function ProfileTab({
     <>
       {user.uid ? (
         <div className="pb-0">
-          <div className="flex justify-center mb-6">
-            <Avatar className="h-20 w-20 sm:h-20 sm:w-20">
+          <div className="flex justify-center mb-3 sm:mb-6">
+            <Avatar className="h-14 w-14 sm:h-20 sm:w-20">
               <AvatarImage src={user.image} />
-              <AvatarFallback className="text-2xl bg-primary text-white">
+              <AvatarFallback className="text-lg bg-primary text-white sm:text-2xl">
                 {user.username
                   .split(" ")
                   .map((n) => n[0])
@@ -130,7 +130,7 @@ export function ProfileTab({
             </Avatar>
           </div>
 
-          <div className="grid gap-4 py-4">
+          <div className="grid gap-3 py-2 sm:gap-4 sm:py-4">
             <div className="grid gap-2">
               <Label htmlFor="username" className="flex items-center gap-1">
                 {t("username")}

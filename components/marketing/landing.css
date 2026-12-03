@@ -1277,6 +1277,15 @@
 
 /* ---- phones: Instagram proportions below sm (640px); wider screens are untouched ---- */
 @media (max-width: 639px) {
+  /* EN / ID: a 32px tap target, side by side without overlap */
+  .ld-nav .ld-lang a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 4px;
+  }
   .ld-hero h1 {
     font-size: 22px;
   }

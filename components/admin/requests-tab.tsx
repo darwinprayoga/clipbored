@@ -97,7 +97,7 @@ export function RequestsTab({
             <Button
               key={c.key}
               size="sm"
-              className={`min-h-10 ${highlight && filter !== c.key ? "border-blue-500 text-blue-600 dark:text-blue-400" : ""}`}
+              className={`min-h-10 max-sm:h-9 max-sm:min-h-9 ${highlight && filter !== c.key ? "border-blue-500 text-blue-600 dark:text-blue-400" : ""}`}
               variant={filter === c.key ? "default" : "outline"}
               aria-pressed={filter === c.key}
               data-testid={`filter-${c.key}`}
@@ -123,7 +123,7 @@ export function RequestsTab({
             : "No requests match this filter."}
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2 sm:space-y-3">
           {visible.map((r) => (
             <RequestCard
               key={r.id}

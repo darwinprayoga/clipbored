@@ -30,20 +30,20 @@ function Dashboard({ email }: { email: string }) {
   return (
     <main
       data-testid="admin-dashboard"
-      className="mx-auto min-h-screen w-full max-w-4xl overflow-x-hidden bg-background px-4 py-6 text-foreground"
+      className="mx-auto min-h-screen w-full max-w-4xl overflow-x-hidden bg-background px-3 py-4 text-foreground sm:px-4 sm:py-6"
     >
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <header className="mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-bold">Admin</h1>
           <p className="break-all text-sm text-muted-foreground">{email}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" className="min-h-10">
+          <Button asChild variant="outline" className="min-h-10 max-sm:h-9 max-sm:min-h-9">
             <Link href="/">Back to app</Link>
           </Button>
           <Button
             variant="outline"
-            className="min-h-10"
+            className="min-h-10 max-sm:h-9 max-sm:min-h-9"
             data-testid="admin-refresh"
             onClick={() => void refresh()}
             disabled={loading}
@@ -57,7 +57,7 @@ function Dashboard({ email }: { email: string }) {
       {error && (
         <div data-testid="admin-error" role="alert" className="mb-4 rounded-lg border border-destructive/50 p-4">
           <p className="break-words text-sm text-destructive">{error}</p>
-          <Button className="mt-2 min-h-10" variant="outline" onClick={() => void refresh()}>
+          <Button className="mt-2 min-h-10 max-sm:h-9 max-sm:min-h-9" variant="outline" onClick={() => void refresh()}>
             Retry
           </Button>
         </div>
@@ -101,7 +101,7 @@ export function AdminGate() {
         <div className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-6 text-center text-card-foreground">
           <h1 className="text-xl font-bold">Admin sign-in</h1>
           <Button
-            className="min-h-10 w-full"
+            className="min-h-10 max-sm:h-9 max-sm:min-h-9 w-full"
             onClick={() =>
               signInWithGoogle("/admin").catch((e) =>
                 toast({ title: "Sign-in failed", description: String(e?.message ?? e), variant: "destructive" }),

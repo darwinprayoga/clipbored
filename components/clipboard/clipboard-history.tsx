@@ -67,7 +67,7 @@ const ROW_BUTTON =
   "h-9 w-9 flex items-center justify-center rounded-full hover:bg-muted-foreground/20 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]";
 
 const chipClass = (active: boolean) =>
-  `shrink-0 rounded-full border px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)] ${
+  `shrink-0 rounded-full border px-2.5 py-1 max-sm:min-h-8 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)] ${
     active
       ? "border-[var(--main-color)] bg-primary text-primary-foreground"
       : "text-muted-foreground hover:bg-muted"

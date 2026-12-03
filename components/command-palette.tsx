@@ -239,7 +239,7 @@ export function CommandPalette() {
                 }
               }}
               placeholder={t("commandPalettePlaceholder")}
-              className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-[var(--app-subtext)]"
+              className="h-12 w-full bg-transparent text-sm max-sm:text-base outline-none placeholder:text-[var(--app-subtext)]"
             />
           </div>
           <div
