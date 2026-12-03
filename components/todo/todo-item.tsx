@@ -247,7 +247,7 @@ export function TodoItemComponent({
         </div>
       </td>
       <td className="py-1.5 sm:py-2 text-right align-top">
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-end gap-0.5 sm:gap-1">
           {activeTab === "active" ? (
             <div className="flex justify-end gap-1">
               <Button
@@ -326,11 +326,11 @@ export function TodoItemComponent({
 
           {/* ETA display */}
           <div
-            className={`text-xs ${activeTab === "active" && "cursor-pointer"} ${
+            className={`text-[11px] leading-4 whitespace-nowrap sm:text-xs sm:whitespace-normal ${activeTab === "active" && "cursor-pointer"} ${
               eta.isUrgent
                 ? "text-red-500 font-medium"
                 : "text-muted-foreground"
-            } whitespace-normal break-words`}
+            } break-words`}
             onClick={() => activeTab === "active" && onOpenEtaDialog(todo.id)}
           >
             {eta.text}
