@@ -32,14 +32,42 @@ If the channels acted independently, the chance that at least one reaches 1,000 
 
 ---
 
-## Status on 2026-12-03 (after the build and the research)
+## Status on 2026-12-04
 
-Everything that does not need your accounts is built. Text and images for every form are in:
+Everything that does not need your accounts is built, pushed to `main` and live on
+`clip.prionation.io`. Nothing has been submitted to a store or a launch site yet: every item
+below that says "you" is waiting for your account.
+
+Text and images for every form:
 
 - [listings-1-extension.md](listings-1-extension.md): Chrome Web Store, Edge Add-ons, Firefox Add-ons
 - [listings-2-app-stores.md](listings-2-app-stores.md): Google Play, Microsoft Store, iOS (skip)
 - [listings-3-launch.md](listings-3-launch.md): Product Hunt, Show HN, six directories
-- images: `marketing/store/` · extension packages: `extension/dist/*.zip`
+- images: `marketing/store/` (store listings) and `marketing/` (share thumbnail, LinkedIn thumbnail, showcases)
+
+### Done (checked on 2026-12-04)
+
+| # | Channel | What is done | Checked how |
+|---|---|---|---|
+| 1 | Browser extension | Built for Chrome, Edge and Firefox: clipboard history, right-click save, quick tasks, English and Indonesian. Colours follow the logo. | 6 browser tests pass; zips build with `node extension/build.mjs` |
+| 2 | Google Play | The web app hides every upgrade screen inside the Android app; the privacy page has the account-deletion section; listing text in English and Indonesian; icon, feature graphic and 5 phone screenshots. | Test passes; `/privacy` is live |
+| 4 | Landing pages and search | `/about` (English, default), `/id` (Indonesian, chosen automatically for Indonesian devices, EN / ID switch), `/online-clipboard`. Clipbored's own look: pixel night forest, logo colours, runner game under the button. All three in the sitemap. | Live: all three return 200, an Indonesian device is redirected to `/id`, the sitemap lists them |
+| 8 | prionation.io link | Already linked and embedded on the Lab page. | Seen in the prionation.io code |
+| – | App | The logo and the About command open the landing page. | Test passes |
+| – | Images | Every store, Product Hunt and share image regenerated in the new look; LinkedIn thumbnail added (`marketing/linkedin-thumbnail-1200x627.png`). | Reviewed by eye |
+| 9 | iOS | Decided: skip (US$99 a year, likely rejection). | – |
+
+### Not done: waits for you
+
+| # | Channel | State |
+|---|---|---|
+| 1 | Chrome, Edge, Firefox stores | Not submitted. Needs your developer accounts. |
+| 2 | Google Play | No package yet (built at pwabuilder.com, needs your signing key). `public/.well-known/assetlinks.json` does not exist yet: it needs the fingerprint from your Play Console. |
+| 7 | Microsoft Store | Not submitted. Needs your Partner Center account. |
+| 5 | Directories | None submitted. |
+| 3, 6 | Product Hunt, Show HN | Not posted. Do these after the stores are live. |
+| – | Install buttons on the landing page | Hidden: `data/store-links.ts` is empty until a listing is live. |
+| – | Google Search Console | Sitemap not submitted. |
 
 ### Probabilities revised with what the research found
 
@@ -61,16 +89,21 @@ These are still judgment estimates of reaching about 1,000 users in 6 months, no
 
 Money needed: about US$30 once (Chrome fee about $5, Google Play $25). Everything else is free.
 
-- [ ] **1. Review and deploy.** Look at `/about`, `/id` and `/online-clipboard` locally, then commit and deploy. Nothing has been committed.
+- [x] **1. Review and deploy.** Pushed to `main` and live.
 - [ ] **2. Create accounts today** (some have waiting periods): Chrome Web Store developer, Microsoft Partner Center (Edge and Store), Firefox Add-ons, Google Play Console, Product Hunt (must be a week old before posting).
-- [ ] **3. Submit the extension** to Chrome, Edge and Firefox using listings-1. About 1 hour each.
-- [ ] **4. Google Play**: build the package at pwabuilder.com with the settings in listings-2, upload it, send me the SHA-256 fingerprint, start the closed test with 12 testers.
-- [ ] **5. Microsoft Store**: reserve the name, package at pwabuilder.com, submit. About 1 hour.
-- [ ] **6. Directories**: the six in listings-3. About 2 hours.
-- [ ] **7. Paste the live store links** into `data/store-links.ts` and deploy once.
-- [ ] **8. Google Search Console**: submit the sitemap once.
-- [ ] **9. Product Hunt and Show HN**: one day each, after the stores are live.
-- [ ] **10. After the 14-day test**: apply for production access on Google Play.
+- [ ] **3. Submit the extension** to Chrome, Edge and Firefox using listings-1. About 1 hour each. Run `node extension/build.mjs` first: the zips are not in the repo.
+- [ ] **4. Google Play**: build the package at pwabuilder.com with the settings in listings-2 (package ID `io.prionation.clip`, keep the signing key safe), upload it, fill the listing and the data-safety form, start the closed test with 12 testers.
+- [ ] **5. Send me the SHA-256 fingerprint** from Play Console → Setup → App integrity. I add `assetlinks.json` and you deploy: this removes the browser bar inside the Android app.
+- [ ] **6. Microsoft Store**: reserve the name, package at pwabuilder.com, submit. About 1 hour. Confirm first that the Store policy allows the upgrade screen in the Windows build.
+- [ ] **7. Directories**: the six in listings-3. About 2 hours.
+- [ ] **8. Google Search Console**: submit `https://clip.prionation.io/sitemap.xml` once.
+- [ ] **9. Paste each live store link** into `data/store-links.ts` (or send them to me) and deploy once.
+- [ ] **10. Product Hunt and Show HN**: one day each, after the stores are live.
+- [ ] **11. After the 14-day test**: apply for production access on Google Play.
+- [ ] **Optional. LinkedIn post**: share `https://clip.prionation.io/about`. The preview uses the new share image; if LinkedIn shows the old one, refresh it in LinkedIn's Post Inspector. `marketing/linkedin-thumbnail-1200x627.png` is there if you upload the image yourself.
+
+Waiting times to expect: Chrome a few days to a few weeks, Edge up to 7 business days, Firefox days
+to weeks, Microsoft Store up to 3 business days, Google Play 14 days of testing before you can go public.
 
 ### Open decision: Premium payment
 
