@@ -256,6 +256,29 @@ body.font-custom {
   }
 }
 
+/* Phone only (below sm, so 640px itself keeps the rules above unchanged): the
+   priority / checkbox column is a 32px tap target. In the archived tab a
+   checkbox column comes first, so the priority is the second column (32px)
+   and the task name the third. */
+@media (max-width: 639.98px) {
+  .todo-container th:first-child,
+  .todo-container td:first-child {
+    width: 32px;
+    min-width: 32px;
+    max-width: 32px;
+  }
+  .todo-container .todo-selecting th:nth-child(2),
+  .todo-container .todo-selecting td:nth-child(2) {
+    width: 32px;
+    min-width: 32px;
+    max-width: 32px;
+  }
+  .todo-container .todo-selecting th:nth-child(3),
+  .todo-container .todo-selecting td:nth-child(3) {
+    width: calc(100% - 132px);
+  }
+}
+
 /* ------------------------------------------------------------------
    Layout helpers
    ------------------------------------------------------------------ */

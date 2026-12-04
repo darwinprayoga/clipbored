@@ -1,13 +1,10 @@
 "use client";
 
 import { useLanguage } from "@/contexts/language-context";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { PHONE_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import type { TodoItem } from "@/types/todo";
 import { TodoItemComponent } from "./todo-item";
 import { compareTodos } from "@/utils/todo-utils";
-
-/** Below Tailwind's `sm`: the phone layout. */
-const PHONE_QUERY = "(max-width: 639.98px)";
 
 interface TodoListProps {
   todos: TodoItem[];
@@ -50,7 +47,7 @@ export function TodoList({
   return (
     <main className="min-h-[290px]">
       <div className="p-2">
-        <table className="w-full table-auto">
+        <table className={`w-full table-auto ${showSelection ? "todo-selecting" : ""}`}>
           <thead>
             <tr className="text-left text-xs text-muted-foreground">
               {showSelection && <th className="w-8 text-center"></th>}

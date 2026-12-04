@@ -35,31 +35,71 @@ interface TodoItemProps {
 }
 
 /*
- * Phones: every control in a row gets a transparent hit area (::after) that
- * reaches into the row's own padding and splits each gap with its neighbour,
- * so the row keeps its height, no two areas overlap and none crosses the line
- * between two rows. Measured at the default size (16px root, 57px row): the
- * icon buttons 36x32, priority 36x36 (32x36 next to the archive checkbox),
- * checkbox 34x34, task name and description 28 tall, deadline 24 tall. The
- * two text lines and the deadline share 56px with the buttons, so 32 for
- * each would need a taller row. The bordered buttons and the checkbox are
- * centred so their area does not depend on the theme's border width.
+ * Phones: the row is 57px and every control is as tall as the row lets it be,
+ * without growing the row and without any two areas overlapping or crossing
+ * into the next row. Vertical map of the row (y from its top edge, 6px of
+ * padding, 24px buttons, 4px gap):
+ *
+ *   task name column   name 0-32 | description 32-56
+ *   action column      buttons 0-32 (24px visible) | deadline 32-56
+ *   priority 0-36, checkbox 1-35 (both as wide as their 32px column)
+ *
+ * Every area is a REAL box (padding, given back to the row by an equal negative
+ * margin), never a ::after: Chromium's touch adjustment measures real boxes and
+ * ignores pseudo-elements, so a tap in the part of a pseudo-element area that
+ * lies nearer to another clickable box (the deadline under the buttons, the row
+ * above) was handed to that box. The buttons keep their own 24px look (border,
+ * radius and theme styling are theirs) inside a TapPad that owns the larger
+ * area and forwards a tap on its margin to the same action.
+ *
+ * What fits: icon buttons 36x32 (restore, delete, confirm, cancel) to 38x32
+ * (archive), priority 32x36, checkbox 32x34, task name 32 tall, description 24
+ * tall, deadline 24 tall. Three stacked text targets cannot each be 32 inside
+ * 57px: the name gets the 32 and the description and the deadline share the 24
+ * that is left. They are the largest areas that do not overlap and stay inside
+ * the row, and the only controls under 32px (documented in the commit message
+ * too). The row's own height and its 6px padding do not change.
  */
-const HIT = "max-sm:relative max-sm:after:absolute";
-const HIT_BUTTON_FIRST = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-0.5 max-sm:after:-left-3 max-sm:after:right-0`;
-const HIT_BUTTON_LAST = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-0.5 max-sm:after:-left-1 max-sm:after:-right-2`;
-// The bordered buttons of an active row (the border is 1px in most themes and
-// 2px in the retro ones) and the checkbox are centred: the hit area is then
-// the same whatever the border, which offsets from the padding box are not.
-const HIT_CENTRED = `${HIT} max-sm:after:left-1/2 max-sm:after:top-1/2 max-sm:after:-translate-x-1/2 max-sm:after:-translate-y-1/2`;
-const HIT_BORDER_BUTTON_FIRST = `${HIT_CENTRED} max-sm:after:-mt-0.5 max-sm:after:-ml-[5px] max-sm:after:h-8 max-sm:after:w-[38px]`;
-const HIT_BORDER_BUTTON_LAST = `${HIT_CENTRED} max-sm:after:-mt-0.5 max-sm:after:ml-[3px] max-sm:after:h-8 max-sm:after:w-[34px]`;
-const HIT_PRIORITY = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-1.5 max-sm:after:-left-2 max-sm:after:right-0`;
-const HIT_PRIORITY_AFTER_CHECKBOX = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-1.5 max-sm:after:-left-1.5 max-sm:after:-right-px`;
-const HIT_CHECKBOX = `${HIT_CENTRED} max-sm:after:-ml-[9px] max-sm:after:h-[34px] max-sm:after:w-[34px]`;
-const HIT_TITLE = `${HIT} max-sm:after:-top-1.5 max-sm:after:-bottom-0.5 max-sm:after:inset-x-0`;
-const HIT_DESCRIPTION = `${HIT} max-sm:after:-top-0.5 max-sm:after:-bottom-1.5 max-sm:after:inset-x-0`;
-const HIT_ETA = `${HIT} max-sm:after:top-0 max-sm:after:-bottom-2 max-sm:after:left-0 max-sm:after:-right-2`;
+const PAD_BUTTON_ARCHIVE = "max-sm:-mt-1.5 max-sm:-mb-0.5 max-sm:-ml-3 max-sm:-mr-0.5 max-sm:pt-1.5 max-sm:pb-0.5 max-sm:pl-3 max-sm:pr-0.5";
+const PAD_BUTTON_COMPLETE = "max-sm:-mt-1.5 max-sm:-mb-0.5 max-sm:-ml-0.5 max-sm:-mr-2 max-sm:pt-1.5 max-sm:pb-0.5 max-sm:pl-0.5 max-sm:pr-2";
+const PAD_BUTTON_FIRST = "max-sm:-mt-1.5 max-sm:-mb-0.5 max-sm:-ml-3 max-sm:pt-1.5 max-sm:pb-0.5 max-sm:pl-3";
+const PAD_BUTTON_LAST = "max-sm:-mt-1.5 max-sm:-mb-0.5 max-sm:-ml-1 max-sm:-mr-2 max-sm:pt-1.5 max-sm:pb-0.5 max-sm:pl-1 max-sm:pr-2";
+const PAD_CHECKBOX = "max-sm:flex max-sm:-mx-px max-sm:-my-[5px] max-sm:h-[34px] max-sm:w-[calc(100%+2px)] max-sm:items-center max-sm:justify-center";
+const BOX_PRIORITY = "max-sm:-mx-px max-sm:-my-1.5 max-sm:w-[calc(100%+2px)] max-sm:py-1.5 max-sm:hover:bg-transparent";
+const BOX_TITLE = "max-sm:-mt-1.5 max-sm:pb-1.5 max-sm:pt-1.5 max-sm:hover:bg-transparent";
+const BOX_DESCRIPTION = "max-sm:-mb-1.5 max-sm:pb-2 max-sm:pt-0";
+const BOX_ETA = "max-sm:-mt-0.5 max-sm:-mb-1.5 max-sm:pb-1.5 max-sm:pt-0.5";
+
+/**
+ * A real box around a control. On a phone it is larger than the control and a
+ * tap anywhere on it (outside the control itself) does what the control does;
+ * on wider screens it is a plain wrapper that changes nothing.
+ */
+function TapPad({
+  onTap,
+  className,
+  children,
+}: {
+  onTap: () => void;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={`inline-flex ${className}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onTap();
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+// Only one description editor is open at a time on a phone: opening one closes
+// the other in the same render, so a row below the old editor does not slide
+// up under the finger 200ms after the tap.
+let closeOpenDescription: (() => void) | null = null;
 
 export function TodoItemComponent({
   todo,
@@ -192,7 +232,8 @@ export function TodoItemComponent({
   };
 
   // The editor collapses a beat after blur, so a tap on a button in a row
-  // below does not land on a row that has just moved up under the finger.
+  // below does not land on a row that has just moved up under the finger. When
+  // the tap is on another description, that one closes this editor at once.
   const collapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -201,10 +242,21 @@ export function TodoItemComponent({
     [],
   );
 
+  const closeThis = useCallback(() => setDescEditing(false), []);
+  useEffect(
+    () => () => {
+      if (closeOpenDescription === closeThis) closeOpenDescription = null;
+    },
+    [closeThis],
+  );
+
   const handleBlur = () => {
     commitDescription();
     if (collapseTimer.current) clearTimeout(collapseTimer.current);
-    collapseTimer.current = setTimeout(() => setDescEditing(false), 200);
+    collapseTimer.current = setTimeout(() => {
+      setDescEditing(false);
+      if (closeOpenDescription === closeThis) closeOpenDescription = null;
+    }, 200);
   };
 
   /*
@@ -216,7 +268,11 @@ export function TodoItemComponent({
    */
   const openDescription = () => {
     if (collapseTimer.current) clearTimeout(collapseTimer.current);
-    flushSync(() => setDescEditing(true));
+    flushSync(() => {
+      if (closeOpenDescription && closeOpenDescription !== closeThis) closeOpenDescription();
+      closeOpenDescription = closeThis;
+      setDescEditing(true);
+    });
     const editor = descRef.current;
     if (!editor) return;
     autoResizeTextarea(editor);
@@ -225,17 +281,24 @@ export function TodoItemComponent({
   };
   const showDescEditor = !tapToEditDescription || descEditing;
 
+  const confirmDelete = () => {
+    onDelete(todo.id);
+    setDeletingId(false);
+  };
+
   const eta = formatEta(todo.deadline, t);
 
   return (
     <tr className={`border-b border-muted ${isSelected ? "bg-muted/50" : ""}`}>
       {showSelection && (
         <td className="py-1.5 sm:py-2 align-top text-center">
-          <Checkbox
-            checked={isSelected}
-            onCheckedChange={onToggleSelection}
-            className={`mt-1 ${HIT_CHECKBOX}`}
-          />
+          <TapPad onTap={onToggleSelection} className={PAD_CHECKBOX}>
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={onToggleSelection}
+              className="mt-1 max-sm:mt-0"
+            />
+          </TapPad>
         </td>
       )}
       <td className="py-1.5 sm:py-2 align-top">
@@ -257,9 +320,7 @@ export function TodoItemComponent({
           />
         ) : (
           <div
-            className={`cursor-pointer hover:bg-muted rounded px-1 text-center ${
-              showSelection ? HIT_PRIORITY_AFTER_CHECKBOX : HIT_PRIORITY
-            }`}
+            className={`cursor-pointer hover:bg-muted rounded px-1 text-center ${BOX_PRIORITY}`}
             onClick={() => startEditing("priority", todo.priority)}
           >
             {todo.priority}
@@ -267,7 +328,7 @@ export function TodoItemComponent({
         )}
       </td>
       <td className="py-1.5 sm:py-2 align-top">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 max-sm:gap-0">
           {editingField === "text" ? (
             <textarea
               value={editValue}
@@ -278,14 +339,14 @@ export function TodoItemComponent({
               }}
               onBlur={saveEditing}
               onKeyDown={handleEditKeyDown}
-              className="w-full min-h-[24px] p-1 rounded border border-input bg-transparent text-base sm:text-sm resize-none overflow-hidden"
+              className="w-full min-h-[24px] p-1 rounded border border-input bg-transparent text-base sm:text-sm resize-none overflow-hidden max-sm:mb-1"
               autoFocus
               rows={1}
               ref={textareaRef}
             />
           ) : (
             <div
-              className={`cursor-pointer hover:bg-muted rounded px-1 text-sm sm:text-base break-words whitespace-pre-wrap ${HIT_TITLE} ${
+              className={`cursor-pointer hover:bg-muted rounded px-1 text-sm sm:text-base break-words whitespace-pre-wrap ${BOX_TITLE} ${
                 !todo.text && "text-muted-foreground"
               }`}
               onClick={() => startEditing("text", todo.text)}
@@ -308,102 +369,120 @@ export function TodoItemComponent({
               onBlur={handleBlur}
               onKeyDown={handleDescriptionKeyDown}
               placeholder={t("addDescription")}
-              className="text-xs max-sm:text-base text-muted-foreground placeholder:text-muted-foreground px-1 py-0.5 bg-transparent border-none focus:outline-none focus:ring-0 w-full resize-none overflow-hidden min-h-[20px]"
+              className="text-xs max-sm:text-base text-muted-foreground max-sm:placeholder:text-muted-foreground max-sm:-mt-0.5 px-1 py-0.5 bg-transparent border-none focus:outline-none focus:ring-0 w-full resize-none overflow-hidden min-h-[20px]"
               rows={1}
               ref={descRef}
             />
           ) : (
-            <div
-              role="button"
-              tabIndex={0}
-              data-desc
-              onClick={openDescription}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openDescription();
-                }
-              }}
-              className={`text-xs text-muted-foreground px-1 py-0.5 w-full min-h-[20px] cursor-text break-words whitespace-pre-wrap ${HIT_DESCRIPTION}`}
-            >
-              {desc || t("addDescription")}
-            </div>
+            <>
+              <div
+                role="button"
+                tabIndex={0}
+                data-desc
+                aria-label={desc || t("addDescription")}
+                aria-describedby={desc ? `desc-hint-${todo.id}` : undefined}
+                onClick={openDescription}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openDescription();
+                  }
+                }}
+                className={`text-xs text-muted-foreground px-1 py-0.5 w-full min-h-[20px] cursor-text break-words whitespace-pre-wrap ${BOX_DESCRIPTION}`}
+              >
+                {desc || t("addDescription")}
+              </div>
+              {desc && (
+                <span id={`desc-hint-${todo.id}`} className="sr-only">
+                  {t("editDescription")}
+                </span>
+              )}
+            </>
           )}
         </div>
       </td>
       <td className="py-1.5 sm:py-2 text-right align-top">
-        <div className="flex flex-col items-end gap-0.5 sm:gap-1">
+        <div className="flex flex-col items-end gap-1">
           {activeTab === "active" ? (
             <div className="flex justify-end gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className={`h-6 w-6 text-muted-foreground flex-shrink-0 border ${HIT_BORDER_BUTTON_FIRST}`}
-                onClick={() => onArchive(todo.id)}
-                title={t("archived")}
-              >
-                <Archive className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className={`h-6 w-6 ${
-                  todo.completed ? "text-green-500" : "text-muted-foreground"
-                } flex-shrink-0 border ${HIT_BORDER_BUTTON_LAST}`}
-                onClick={() => onToggleComplete(todo.id)}
-                title={
-                  todo.completed ? "Mark as incomplete" : "Mark as complete"
-                }
-              >
-                <Check className="h-4 w-4" />
-              </Button>
+              <TapPad onTap={() => onArchive(todo.id)} className={PAD_BUTTON_ARCHIVE}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 text-muted-foreground flex-shrink-0 border max-sm:hover:!bg-transparent"
+                  onClick={() => onArchive(todo.id)}
+                  title={t("archived")}
+                >
+                  <Archive className="h-4 w-4" />
+                </Button>
+              </TapPad>
+              <TapPad onTap={() => onToggleComplete(todo.id)} className={PAD_BUTTON_COMPLETE}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={`h-6 w-6 ${
+                    todo.completed ? "text-green-500" : "text-muted-foreground"
+                  } flex-shrink-0 border max-sm:hover:!bg-transparent`}
+                  onClick={() => onToggleComplete(todo.id)}
+                  title={
+                    todo.completed ? "Mark as incomplete" : "Mark as complete"
+                  }
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
+              </TapPad>
             </div>
           ) : (
             <div className="flex justify-end gap-1">
               {deletingId ? (
                 <>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={`h-6 w-6 text-red-500 flex-shrink-0 ${HIT_BUTTON_FIRST}`}
-                    onClick={() => {
-                      onDelete(todo.id);
-                      setDeletingId(false);
-                    }}
-                    title="Confirm Delete"
-                  >
-                    <Check className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={`h-6 w-6 text-muted-foreground flex-shrink-0 ${HIT_BUTTON_LAST}`}
-                    onClick={() => setDeletingId(false)}
-                    title="Cancel"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                  <TapPad onTap={confirmDelete} className={PAD_BUTTON_FIRST}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-red-500 flex-shrink-0 max-sm:hover:!bg-transparent"
+                      onClick={confirmDelete}
+                      title="Confirm Delete"
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                  </TapPad>
+                  <TapPad onTap={() => setDeletingId(false)} className={PAD_BUTTON_LAST}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-muted-foreground flex-shrink-0 max-sm:hover:!bg-transparent"
+                      onClick={() => setDeletingId(false)}
+                      title="Cancel"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </TapPad>
                 </>
               ) : (
                 <>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={`h-6 w-6 text-green-500 flex-shrink-0 ${HIT_BUTTON_FIRST}`}
-                    onClick={() => onRestore(todo.id)}
-                    title="Restore"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={`h-6 w-6 text-red-500 flex-shrink-0 ${HIT_BUTTON_LAST}`}
-                    onClick={() => setDeletingId(true)}
-                    title="Delete"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <TapPad onTap={() => onRestore(todo.id)} className={PAD_BUTTON_FIRST}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-green-500 flex-shrink-0 max-sm:hover:!bg-transparent"
+                      onClick={() => onRestore(todo.id)}
+                      title="Restore"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                    </Button>
+                  </TapPad>
+                  <TapPad onTap={() => setDeletingId(true)} className={PAD_BUTTON_LAST}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-red-500 flex-shrink-0 max-sm:hover:!bg-transparent"
+                      onClick={() => setDeletingId(true)}
+                      title="Delete"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TapPad>
                 </>
               )}
             </div>
@@ -411,7 +490,7 @@ export function TodoItemComponent({
 
           {/* ETA display */}
           <div
-            className={`text-[11px] leading-4 whitespace-nowrap sm:text-xs sm:whitespace-normal ${HIT_ETA} ${activeTab === "active" && "cursor-pointer"} ${
+            className={`text-[11px] leading-4 whitespace-nowrap sm:text-xs sm:whitespace-normal ${BOX_ETA} ${activeTab === "active" && "cursor-pointer"} ${
               eta.isUrgent
                 ? "text-red-500 font-medium"
                 : "text-muted-foreground"

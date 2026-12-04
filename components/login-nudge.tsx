@@ -48,18 +48,21 @@ export function LoginNudge() {
       data-testid="login-nudge"
       className="ui-surface fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-40 mx-auto flex w-fit max-w-[calc(100vw-1rem)] items-center gap-1 rounded-full border bg-[var(--app-card)] py-1 pl-4 pr-1 text-xs text-[var(--app-text)] shadow-lg animate-in fade-in slide-in-from-top-2"
     >
-      <p className="min-w-0 leading-snug">
+      <p className="flex min-w-0 items-center leading-snug">
         <button
           type="button"
           onClick={() => {
             snooze();
             emitCommand("open:profile");
           }}
-          className="rounded-sm font-semibold text-[var(--main-color)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
+          className="-ml-1 flex min-h-8 shrink-0 items-center rounded-sm px-1 font-semibold text-[var(--main-color)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-color)]"
         >
           {t("loginNudgeAction")}
-        </button>{" "}
-        {t("loginNudgeText")}
+        </button>
+        <span className="min-w-0">
+          {" "}
+          {t("loginNudgeText")}
+        </span>
       </p>
       <button
         type="button"

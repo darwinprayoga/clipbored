@@ -15,15 +15,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { PHONE_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import { adminSetPremium } from "@/utils/subscription-utils";
 import type { AdminUserRow } from "@/types/subscription";
 import { errMessage } from "./format";
 
 type Filter = "all" | "premium" | "free";
-
-/** Below Tailwind's `sm`: rows instead of a table that scrolls the button away. */
-const PHONE_QUERY = "(max-width: 639.98px)";
 
 export function UsersTab({
   users,

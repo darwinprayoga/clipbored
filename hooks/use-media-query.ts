@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 
+/** Below Tailwind's `sm` (640px): the phone layout. Keep in step with `max-sm:`. */
+export const PHONE_QUERY = "(max-width: 639.98px)";
+
 /** Tracks a CSS media query. Returns false until mounted (client-only pages). */
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(

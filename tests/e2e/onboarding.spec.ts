@@ -111,6 +111,26 @@ test.describe("sign-in banner", () => {
     await expect(nudge).toHaveCount(0);
   });
 
+  for (const width of [360, 390, 430]) {
+    test(`its Sign in link and its close button are 32px tall on a ${width}px phone`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openApp(page);
+      await showClipboard(page);
+      await typeInClipboard(page, "hello");
+      const nudge = page.getByTestId("login-nudge");
+      await expect(nudge).toBeVisible();
+      const box = await nudge.boundingBox();
+      for (const button of await nudge.getByRole("button").all()) {
+        const b = (await button.boundingBox())!;
+        expect(b.height).toBeGreaterThanOrEqual(31.5);
+        expect(b.width).toBeGreaterThanOrEqual(31.5);
+      }
+      // the 32px link did not make the banner taller than its 32px close button needs
+      expect(box!.height).toBeLessThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  }
+
   test("its link opens sign-in", async ({ page }) => {
     await openApp(page);
     await showClipboard(page);

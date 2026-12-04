@@ -82,6 +82,7 @@
     "poweredBy": "技术支持",
     "createTheme": "创建主题",
     "addDescription": "添加描述",
+    "editDescription": "编辑描述",
     "sampleDescription": "这是一个示例描述",
     "anotherSampleDescription": "另一个示例描述",
     "overdue": "已超时！",

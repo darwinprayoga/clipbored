@@ -82,6 +82,7 @@
     "poweredBy": "by",
     "createTheme": "Create Theme",
     "addDescription": "add a description",
+    "editDescription": "edit description",
     "sampleDescription": "This is a sample description",
     "anotherSampleDescription": "Another sample description",
     "overdue": "Overdue!",
