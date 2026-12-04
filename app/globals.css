@@ -328,7 +328,8 @@ html[data-theme-style="retro"] body.font-custom {
 
 /* What the user writes stays in their own, more readable font */
 html[data-theme-style="retro"] textarea,
-html[data-theme-style="retro"] input {
+html[data-theme-style="retro"] input,
+html[data-theme-style="retro"] [data-desc] {
   font-family: var(--font-family);
 }
 
@@ -636,7 +637,8 @@ html[data-theme-style="blueprint"] body.font-custom {
   font-family: var(--font-brand), var(--font-family);
 }
 html[data-theme-style="blueprint"] textarea,
-html[data-theme-style="blueprint"] input {
+html[data-theme-style="blueprint"] input,
+html[data-theme-style="blueprint"] [data-desc] {
   font-family: var(--font-family);
 }
 

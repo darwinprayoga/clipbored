@@ -226,6 +226,26 @@ test.describe("phone to-do controls", () => {
     await expect(description(page, 1)).toHaveAttribute("aria-label", /add a description/i);
   });
 
+  test("an empty description prompt reads as a prompt, not as a note, and keeps the editor's font in the retro theme", async ({ page }) => {
+    await openTodos(page);
+    const style = (loc: Locator) => loc.evaluate((el) => ({ fontStyle: getComputedStyle(el).fontStyle, family: getComputedStyle(el).fontFamily }));
+    const filled = await style(description(page, 0));
+    const empty = await style(description(page, 1));
+    expect(filled.fontStyle).toBe("normal");
+    expect(empty.fontStyle).toBe("italic");
+
+    await description(page, 1).click();
+    const editor = await style(row(page, 1).locator("textarea"));
+    expect(editor.fontStyle).toBe("normal");
+    for (const look of ["retro", "blueprint"]) {
+      await page.evaluate((l) => {
+        document.documentElement.dataset.themeStyle = l;
+      }, look);
+      // a pixel / brand font on the body must not reach the resting text
+      expect((await style(description(page, 2))).family, look).toBe(editor.family);
+    }
+  });
+
   test("opening a description closes the other editor in the same render, so no row slides under the finger", async ({ page }) => {
     await page.addInitScript(() => {
       if (localStorage.getItem("todos")) return;
@@ -362,6 +382,36 @@ test.describe("phone drawers and admin", () => {
     await page.getByRole("tab", { name: /data storage/i }).click();
     await expectReach(page.getByTestId("cloud-sync-toggle"));
     for (const radio of await page.getByRole("radio").all()) await expectReach(radio);
+    await context.close();
+  });
+
+  test("a long email wraps in the phone user list, so the whole address and the storage type are readable", async ({ browser }) => {
+    const admin = makeUser(ADMIN_EMAIL, "Darwin");
+    const email = "someone.with.a.really.long.name@a-rather-long-company-domain.example.com";
+    const db = new MockDb().addUser(admin).addUser(makeUser(email, "Long Mail"), { storage_type: "local" });
+    const { context, page } = await phoneContext(browser, db, admin);
+    await page.goto("/admin");
+    await expect(page.getByTestId("admin-dashboard")).toBeVisible();
+    await page.getByRole("tab", { name: /users/i }).click();
+    const detail = page.getByTestId("user-row").filter({ hasText: "longmail" }).locator("div.text-muted-foreground");
+    await expect(detail).toContainText(`${email} · local`);
+    const fit = await detail.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = el.getBoundingClientRect();
+      const rects = [...range.getClientRects()];
+      return {
+        ellipsis: getComputedStyle(el).textOverflow,
+        clipped: el.scrollWidth > el.clientWidth,
+        lines: new Set(rects.map((r) => Math.round(r.top))).size,
+        right: Math.max(...rects.map((r) => r.right)) - box.right,
+      };
+    });
+    expect(fit.ellipsis).toBe("clip");
+    expect(fit.clipped).toBe(false);
+    expect(fit.lines).toBeGreaterThan(1); // it wrapped
+    expect(fit.right).toBeLessThanOrEqual(0.5);
+    expect((await page.getByTestId("toggle-premium").last().boundingBox())!.height).toBeGreaterThanOrEqual(31.5);
     await context.close();
   });
 

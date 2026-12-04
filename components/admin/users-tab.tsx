@@ -108,7 +108,7 @@ export function UsersTab({
                     {u.hasPremium ? "Premium" : "Free"}
                   </Badge>
                 </div>
-                <div className="truncate text-xs text-muted-foreground">
+                <div className="break-words text-xs text-muted-foreground">
                   {u.email ?? "-"} · {u.storageType ?? "-"}
                 </div>
               </div>

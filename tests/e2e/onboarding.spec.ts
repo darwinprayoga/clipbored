@@ -131,6 +131,29 @@ test.describe("sign-in banner", () => {
     });
   }
 
+  for (const width of [640, 820, 1280]) {
+    test(`from sm up (${width}px) the sign-in line keeps its inline layout, so the pill is as before`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openApp(page);
+      await showClipboard(page);
+      await typeInClipboard(page, "hello");
+      const nudge = page.getByTestId("login-nudge");
+      await expect(nudge).toBeVisible();
+      const style = await nudge.getByRole("button", { name: /sign in/i }).evaluate((el) => {
+        const link = getComputedStyle(el);
+        const line = getComputedStyle(el.parentElement!);
+        return {
+          line: line.display,
+          link: link.display,
+          marginLeft: link.marginLeft,
+          paddingLeft: link.paddingLeft,
+          minHeight: link.minHeight,
+        };
+      });
+      expect(style).toEqual({ line: "block", link: "inline-block", marginLeft: "0px", paddingLeft: "0px", minHeight: "0px" });
+    });
+  }
+
   test("its link opens sign-in", async ({ page }) => {
     await openApp(page);
     await showClipboard(page);

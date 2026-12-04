@@ -369,7 +369,7 @@ export function TodoItemComponent({
               onBlur={handleBlur}
               onKeyDown={handleDescriptionKeyDown}
               placeholder={t("addDescription")}
-              className="text-xs max-sm:text-base text-muted-foreground max-sm:placeholder:text-muted-foreground max-sm:-mt-0.5 px-1 py-0.5 bg-transparent border-none focus:outline-none focus:ring-0 w-full resize-none overflow-hidden min-h-[20px]"
+              className="text-xs max-sm:text-base text-muted-foreground max-sm:placeholder:text-muted-foreground max-sm:placeholder:italic max-sm:-mt-0.5 px-1 py-0.5 bg-transparent border-none focus:outline-none focus:ring-0 w-full resize-none overflow-hidden min-h-[20px]"
               rows={1}
               ref={descRef}
             />
@@ -388,7 +388,9 @@ export function TodoItemComponent({
                     openDescription();
                   }
                 }}
-                className={`text-xs text-muted-foreground px-1 py-0.5 w-full min-h-[20px] cursor-text break-words whitespace-pre-wrap ${BOX_DESCRIPTION}`}
+                className={`text-xs text-muted-foreground px-1 py-0.5 w-full min-h-[20px] cursor-text break-words whitespace-pre-wrap ${BOX_DESCRIPTION} ${
+                  desc ? "" : "italic"
+                }`}
               >
                 {desc || t("addDescription")}
               </div>
