@@ -74,6 +74,37 @@ It is free. There is an optional Premium for syncing between devices.
 I would love to hear what is missing for you to use it daily, and whether the clipboard + to-do pairing makes sense to you or feels like two apps glued together.
 ```
 
+### If the stores are not live yet on launch day
+
+Use these in place of the two texts above. They promise only what a visitor can use today.
+
+**Description** (max 500)
+
+```
+Clipbored keeps what you copy and what you need to do in one place. Paste anything into a searchable history with pins and tags. Type "Call Evan tomorrow 4pm p1" and get a task with a deadline and a priority. It opens straight to your stuff: no sign-up, works offline, data stays on your device. Install it from the browser on any phone or computer, and pick a theme from retro pixel to blueprint. Free.
+```
+
+**First comment**
+
+```
+Hi Product Hunt, I'm the maker of Clipbored.
+
+I kept two tabs open all day: a notes page where I dumped things I copied, and a to-do list. Half of my tasks started as something I had copied (a link to review, a line from a chat, an order number), so I put the two side by side.
+
+What it does:
+• Clipboard history you can search, pin and tag
+• Tasks you add by typing a sentence: "Call Evan tomorrow 4pm p1"
+• Works offline, no account, data stays on your device
+• Installs from the browser on a phone or a computer
+• Reminders, a command palette, and themes (the retro pixel one is my favourite)
+
+What it does not do yet: a web app cannot watch your clipboard in the background, so you paste into it. A browser extension for Chrome, Edge and Firefox (select text, right-click, save) and an Android app are built and waiting for store review.
+
+It is free. There is an optional Premium for syncing between devices.
+
+I would love to hear what is missing for you to use it daily, and whether the clipboard + to-do pairing makes sense to you or feels like two apps glued together.
+```
+
 On launch day: answer every comment within a few hours. That is the whole job.
 
 ---

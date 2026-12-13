@@ -32,11 +32,11 @@ If the channels acted independently, the chance that at least one reaches 1,000 
 
 ---
 
-## Status on 2026-12-04
+## Status on 2026-12-13
 
 Everything that does not need your accounts is built, pushed to `main` and live on
-`clip.prionation.io`. Nothing has been submitted to a store or a launch site yet: every item
-below that says "you" is waiting for your account.
+`clip.prionation.io`. On 2026-12-13 you submitted the sitemap to Google Search Console and scheduled
+the Product Hunt launch. Nothing has been submitted to a store yet.
 
 Text and images for every form:
 
@@ -45,7 +45,7 @@ Text and images for every form:
 - [listings-3-launch.md](listings-3-launch.md): Product Hunt, Show HN, six directories
 - images: `marketing/store/` (store listings) and `marketing/` (share thumbnail, LinkedIn thumbnail, showcases)
 
-### Done (checked on 2026-12-04)
+### Done (built parts checked on 2026-12-04, your two submissions seen on 2026-12-13)
 
 | # | Channel | What is done | Checked how |
 |---|---|---|---|
@@ -56,6 +56,8 @@ Text and images for every form:
 | – | App | The logo and the About command open the landing page. | Test passes |
 | – | Images | Every store, Product Hunt and share image regenerated in the new look; LinkedIn thumbnail added (`marketing/linkedin-thumbnail-1200x627.png`). | Reviewed by eye |
 | 9 | iOS | Decided: skip (US$99 a year, likely rejection). | – |
+| 4 | Google Search Console | Sitemap `/sitemap.xml` submitted by you on 2026-12-13: status Success, 6 pages discovered (all six pages in the sitemap). | Your screenshot |
+| 3 | Product Hunt | Launch scheduled by you for 2026-12-13 at 12:01 AM Pacific time (15:01 WIB). | Your screenshot |
 
 ### Not done: waits for you
 
@@ -65,9 +67,9 @@ Text and images for every form:
 | 2 | Google Play | No package yet (built at pwabuilder.com, needs your signing key). `public/.well-known/assetlinks.json` does not exist yet: it needs the fingerprint from your Play Console. |
 | 7 | Microsoft Store | Not submitted. Needs your Partner Center account. |
 | 5 | Directories | None submitted. |
-| 3, 6 | Product Hunt, Show HN | Not posted. Do these after the stores are live. |
+| 3 | Product Hunt launch day | Scheduled, see above. Still to do on the day: post the first comment and answer every comment. The extension and the Android app are not in the stores yet, so the page must not say they are (see the note under the checklist). |
+| 6 | Show HN | Not posted. Better after the extension is live. |
 | – | Install buttons on the landing page | Hidden: `data/store-links.ts` is empty until a listing is live. |
-| – | Google Search Console | Sitemap not submitted. |
 
 ### Probabilities revised with what the research found
 
@@ -96,11 +98,18 @@ Money needed: about US$30 once (Chrome fee about $5, Google Play $25). Everythin
 - [ ] **5. Send me the SHA-256 fingerprint** from Play Console → Setup → App integrity. I add `assetlinks.json` and you deploy: this removes the browser bar inside the Android app.
 - [ ] **6. Microsoft Store**: reserve the name, package at pwabuilder.com, submit. About 1 hour. Confirm first that the Store policy allows the upgrade screen in the Windows build.
 - [ ] **7. Directories**: the six in listings-3. About 2 hours.
-- [ ] **8. Google Search Console**: submit `https://clip.prionation.io/sitemap.xml` once.
+- [x] **8. Google Search Console**: sitemap submitted on 2026-12-13 (Success, 6 pages). Nothing more to do; indexing takes days to weeks.
 - [ ] **9. Paste each live store link** into `data/store-links.ts` (or send them to me) and deploy once.
-- [ ] **10. Product Hunt and Show HN**: one day each, after the stores are live.
+- [x] **10a. Product Hunt**: launch scheduled for 2026-12-13, 12:01 AM Pacific time.
+- [ ] **10b. Product Hunt launch day**: post the first comment from listings-3 right after it goes live, then answer every comment that day. Never ask for upvotes.
+- [ ] **10c. Show HN**: one post, better once the extension is live.
 - [ ] **11. After the 14-day test**: apply for production access on Google Play.
 - [ ] **Optional. LinkedIn post**: share `https://clip.prionation.io/about`. The preview uses the new share image; if LinkedIn shows the old one, refresh it in LinkedIn's Post Inspector. `marketing/linkedin-thumbnail-1200x627.png` is there if you upload the image yourself.
+
+**Product Hunt note.** The draft description and first comment in listings-3 mention a browser
+extension and an Android app. Neither is in a store yet. Before the launch goes live, either remove
+those two mentions or write "coming soon" next to them; a visitor who looks for the extension and
+finds nothing is a lost install. Listings-3 now has a "stores not live yet" version of both texts.
 
 Waiting times to expect: Chrome a few days to a few weeks, Edge up to 7 business days, Firefox days
 to weeks, Microsoft Store up to 3 business days, Google Play 14 days of testing before you can go public.
