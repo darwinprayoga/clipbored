@@ -98,7 +98,7 @@ What it does:
 • Installs from the browser on a phone or a computer
 • Reminders, a command palette, and themes (the retro pixel one is my favourite)
 
-What it does not do yet: a web app cannot watch your clipboard in the background, so you paste into it. A browser extension for Chrome, Edge and Firefox (select text, right-click, save) and an Android app are built and waiting for store review.
+What it does not do yet: a web app cannot watch your clipboard in the background, so you paste into it. A browser extension for Chrome, Edge and Firefox (select text, right-click, save) and an Android app are built and coming to the stores soon.
 
 It is free. There is an optional Premium for syncing between devices.
 
